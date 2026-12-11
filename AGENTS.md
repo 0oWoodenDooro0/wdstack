@@ -6,11 +6,12 @@
 
 - **Public repo**: Never commit API keys, OAuth tokens, cookies, `.env` files, personal emails, or internal/private project secrets.
 - **Keep `.githooks/pre-commit` enabled** (`git config core.hooksPath .githooks`); never bypass with `--no-verify`.
+- **Friction log stays template-only**: Keep `friction-log.md` in this repo as the clean default template with no project-specific entries. `~/.gemini/config/friction-log.md` is a local-only file (never symlinked or synced).
 - **MCP configs stay sanitized**: Do not symlink `~/.t3/userdata/settings.json` into this repo. Always update `mcp/t3-mcp-servers.json` via `python3 sync-mcp.py export`.
 
 ## Layout & Verification
 
-- `skills/`, `rules/`, `hooks/`, `hooks.json`, `friction-log.md` are symlinked into `~/.gemini/config/` by `./install.sh`.
+- `skills/`, `rules/`, `hooks/`, `hooks.json` are symlinked into `~/.gemini/config/` by `./install.sh` (`friction-log.md` is seeded locally on first install and never symlinked).
 - `skill-lock.json` is symlinked to `~/.agents/.skill-lock.json`.
 - After editing scripts, verify:
   - `bash -n install.sh && ./install.sh --dry-run`

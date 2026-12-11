@@ -13,7 +13,7 @@ wdstack/
 ├── mcp/                # Sanitized T3 Code MCP definitions (no plaintext secrets)
 │   └── t3-mcp-servers.json
 ├── skill-lock.json     # Upstream provenance lockfile (~/.agents/.skill-lock.json)
-├── friction-log.md     # Cross-session workflow friction log
+├── friction-log.md     # Clean default template only (copied locally on install, never synced)
 ├── install.sh          # Idempotent symlink installer (+ --dry-run)
 ├── sync.py             # Safe commit + rebase pull + push (also linked as wdstack-sync)
 ├── sync-mcp.py         # Export/apply sanitized T3 MCP server configs
@@ -30,7 +30,7 @@ cd ~/IdeaProjects/wdstack
 # Preview symlink changes first
 ./install.sh --dry-run
 
-# Link skills, rules, hooks, hooks.json, friction-log.md, and skill-lock.json
+# Link skills, rules, hooks, hooks.json, and skill-lock.json (seeds local friction-log.md if missing)
 ./install.sh
 
 # Optionally merge sanitized MCP server definitions into local T3 settings
@@ -40,7 +40,7 @@ python3 sync-mcp.py apply
 
 ### Auto-Sync from Other T3 Projects
 
-Whenever an agent in **another** T3 project updates any symlinked skill, rule, hook, `friction-log.md`, or T3 MCP server config, the `Stop` hook (`hooks/stop-wdstack-sync.py`) detects the diff on turn end and launches `sync.py --auto` in the background:
+Whenever an agent in **another** T3 project updates any symlinked skill, rule, hook, or T3 MCP server config, the `Stop` hook (`hooks/stop-wdstack-sync.py`) detects the diff on turn end and launches `sync.py --auto` in the background (`~/.gemini/config/friction-log.md` stays local-only and is never synced):
 - Acquires `/tmp/wdstack-sync.lock` so parallel worktrees never race on git
 - Exports sanitized T3 `mcpServers` without secrets
 - Commits through `.githooks/pre-commit` (secret scanner still enforced)

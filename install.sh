@@ -47,13 +47,46 @@ link_item() {
   printf 'linked: %s -> %s\n' "$dst" "$src"
 }
 
+seed_local_file() {
+  local src="$1"
+  local dst="$2"
+
+  if [[ -L "$dst" ]]; then
+    local current
+    current="$(readlink "$dst")"
+    if [[ "$current" == "$src" ]]; then
+      printf 'detach (convert symlink to local file): %s\n' "$dst"
+      if [[ "$DRY_RUN" -eq 0 ]]; then
+        local tmp
+        tmp="$(mktemp)"
+        cp -L "$dst" "$tmp"
+        rm "$dst"
+        mv "$tmp" "$dst"
+        chmod 644 "$dst"
+      else
+        printf '[dry-run] convert symlink %s into local copy\n' "$dst"
+      fi
+      return 0
+    fi
+  fi
+
+  if [[ -e "$dst" ]]; then
+    printf 'ok (local file kept, not synced): %s\n' "$dst"
+    return 0
+  fi
+
+  run_cmd mkdir -p "$(dirname "$dst")"
+  run_cmd cp "$src" "$dst"
+  printf 'seeded local file from template: %s\n' "$dst"
+}
+
 echo "Installing wdstack from: $REPO_DIR"
 
 link_item "$REPO_DIR/skills"          "$GEMINI_CFG/skills"
 link_item "$REPO_DIR/rules"           "$GEMINI_CFG/rules"
 link_item "$REPO_DIR/hooks"           "$GEMINI_CFG/hooks"
 link_item "$REPO_DIR/hooks.json"      "$GEMINI_CFG/hooks.json"
-link_item "$REPO_DIR/friction-log.md" "$GEMINI_CFG/friction-log.md"
+seed_local_file "$REPO_DIR/friction-log.md" "$GEMINI_CFG/friction-log.md"
 
 link_item "$GEMINI_CFG/skills"        "$AGENTS_DIR/skills"
 link_item "$REPO_DIR/skill-lock.json" "$AGENTS_DIR/.skill-lock.json"
@@ -69,6 +102,7 @@ if [[ "$BACKED_UP" -eq 1 ]]; then
 fi
 
 echo ""
+echo "Note: friction-log.md is kept local-only (seeded from template, never synced to repo)."
 echo "Note: T3 MCP configs are NOT symlinked directly so plaintext keys are never committed."
 echo "Use: python3 \"$REPO_DIR/sync-mcp.py\" export   # snapshot sanitized T3 MCP configs into repo"
 echo "Use: python3 \"$REPO_DIR/sync-mcp.py\" apply    # merge T3 MCP definitions into local T3 settings"
