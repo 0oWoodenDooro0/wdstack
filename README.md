@@ -55,7 +55,7 @@ Inside the `wdstack` project itself, auto-sync is skipped so you keep full manua
 | Rule | Purpose |
 | --- | --- |
 | `default-coding-loop.md` | Domain check → TDD + proof → tiered review gate (localized vs substantive/high-risk) |
-| `delegation-routing.md` | Escalate-only-when-needed delegation ladder & model tiers (`Fast` / `Standard` / `High-reasoning`) |
+| `delegation-routing.md` | Escalate-only-when-needed delegation ladder & model tiers (`Fast` / `Coding` / `Standard` / `High-reasoning`) |
 | `personal-defaults.md` | Language, project placement, docs/tracker conventions, batch execution & `$skill` rules |
 | `t3-background-commands.md` | Safe handling of long-running background commands in T3 Code (Antigravity ACP) |
 
