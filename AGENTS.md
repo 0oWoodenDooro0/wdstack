@@ -6,7 +6,7 @@
 
 - **Public repo**: Never commit API keys, OAuth tokens, cookies, `.env` files, personal emails, or internal/private project secrets.
 - **Keep `.githooks/pre-commit` enabled** (`git config core.hooksPath .githooks`); never bypass with `--no-verify`.
-- **MCP configs stay sanitized**: Do not symlink `~/.gemini/config/mcp_config.json` or `~/.t3/userdata/settings.json` into this repo. Always update `mcp/` via `python3 sync-mcp.py export`.
+- **MCP configs stay sanitized**: Do not symlink `~/.t3/userdata/settings.json` into this repo. Always update `mcp/t3-mcp-servers.json` via `python3 sync-mcp.py export`.
 
 ## Layout & Verification
 

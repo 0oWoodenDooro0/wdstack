@@ -68,6 +68,6 @@ if [[ "$BACKED_UP" -eq 1 ]]; then
 fi
 
 echo ""
-echo "Note: MCP configs are NOT symlinked directly so plaintext keys are never committed."
-echo "Use: python3 \"$REPO_DIR/sync-mcp.py\" export   # snapshot sanitized MCP configs into repo"
-echo "Use: python3 \"$REPO_DIR/sync-mcp.py\" apply    # merge MCP definitions into local T3 settings"
+echo "Note: T3 MCP configs are NOT symlinked directly so plaintext keys are never committed."
+echo "Use: python3 \"$REPO_DIR/sync-mcp.py\" export   # snapshot sanitized T3 MCP configs into repo"
+echo "Use: python3 \"$REPO_DIR/sync-mcp.py\" apply    # merge T3 MCP definitions into local T3 settings"

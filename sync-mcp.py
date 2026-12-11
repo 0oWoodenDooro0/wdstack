@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
-"""Export or apply sanitized MCP server definitions (never writes plaintext secrets)."""
+"""Export or apply sanitized T3 Code MCP server definitions (never writes plaintext secrets)."""
 
 from __future__ import annotations
 
 import argparse
 import copy
 import json
-import os
 import re
 import sys
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent
-MCP_DIR = REPO_DIR / "mcp"
 T3_SETTINGS = Path.home() / ".t3" / "userdata" / "settings.json"
-AGY_MCP = Path.home() / ".gemini" / "config" / "mcp_config.json"
-
-T3_OUT = MCP_DIR / "t3-mcp-servers.json"
-AGY_OUT = MCP_DIR / "antigravity-mcp.json"
+T3_OUT = REPO_DIR / "mcp" / "t3-mcp-servers.json"
 
 SENSITIVE_KEY_RE = re.compile(
     r"(?i)(key|token|secret|password|passwd|auth|cookie|credential|bearer)"
@@ -47,80 +42,50 @@ def sanitize_t3_servers(servers: dict) -> dict:
     return clean
 
 
-def sanitize_agy_mcp(data: dict) -> dict:
-    clean = copy.deepcopy(data)
-    servers = clean.get("mcpServers")
-    if isinstance(servers, dict):
-        for srv in servers.values():
-            if not isinstance(srv, dict):
-                continue
-            for field in ("env", "headers"):
-                mapping = srv.get(field)
-                if isinstance(mapping, dict):
-                    for k, v in list(mapping.items()):
-                        if SENSITIVE_KEY_RE.search(str(k)) and isinstance(v, str) and v:
-                            mapping[k] = "<SET_LOCALLY>"
-    return clean
-
-
 def cmd_export() -> int:
-    MCP_DIR.mkdir(parents=True, exist_ok=True)
+    if not T3_SETTINGS.is_file():
+        print(f"T3 settings not found: {T3_SETTINGS}", file=sys.stderr)
+        return 1
 
-    if T3_SETTINGS.is_file():
-        t3_data = json.loads(T3_SETTINGS.read_text(encoding="utf-8"))
-        servers = t3_data.get("mcpServers", {})
-        sanitized = sanitize_t3_servers(servers)
-        T3_OUT.write_text(json.dumps(sanitized, indent=2) + "\n", encoding="utf-8")
-        print(f"Exported {len(sanitized)} T3 MCP server(s) -> {T3_OUT}")
-    else:
-        print(f"Skipped T3 export (not found: {T3_SETTINGS})", file=sys.stderr)
-
-    if AGY_MCP.is_file():
-        agy_data = json.loads(AGY_MCP.read_text(encoding="utf-8"))
-        sanitized_agy = sanitize_agy_mcp(agy_data)
-        AGY_OUT.write_text(json.dumps(sanitized_agy, indent=2) + "\n", encoding="utf-8")
-        count = len(sanitized_agy.get("mcpServers", {}))
-        print(f"Exported {count} Antigravity MCP server(s) -> {AGY_OUT}")
-    else:
-        print(f"Skipped Antigravity export (not found: {AGY_MCP})", file=sys.stderr)
-
+    T3_OUT.parent.mkdir(parents=True, exist_ok=True)
+    t3_data = json.loads(T3_SETTINGS.read_text(encoding="utf-8"))
+    servers = t3_data.get("mcpServers", {})
+    sanitized = sanitize_t3_servers(servers)
+    T3_OUT.write_text(json.dumps(sanitized, indent=2) + "\n", encoding="utf-8")
+    print(f"Exported {len(sanitized)} T3 MCP server(s) -> {T3_OUT}")
     return 0
 
 
 def cmd_apply(dry_run: bool) -> int:
-    if T3_OUT.is_file():
-        incoming = json.loads(T3_OUT.read_text(encoding="utf-8"))
-        if T3_SETTINGS.is_file():
-            t3_data = json.loads(T3_SETTINGS.read_text(encoding="utf-8"))
-            existing = t3_data.get("mcpServers", {})
-            merged = copy.deepcopy(existing)
-            for name, spec in incoming.items():
-                if name not in merged:
-                    merged[name] = spec
-            t3_data["mcpServers"] = merged
-            if dry_run:
-                print(f"[dry-run] Would merge {len(incoming)} server(s) into {T3_SETTINGS}")
-            else:
-                T3_SETTINGS.write_text(json.dumps(t3_data, indent=2) + "\n", encoding="utf-8")
-                print(f"Merged MCP server definitions into {T3_SETTINGS} (set API keys in T3 UI)")
-        else:
-            print(f"Skipped T3 apply (not found: {T3_SETTINGS})", file=sys.stderr)
+    if not T3_OUT.is_file():
+        print(f"MCP snapshot not found: {T3_OUT}", file=sys.stderr)
+        return 1
+    if not T3_SETTINGS.is_file():
+        print(f"T3 settings not found: {T3_SETTINGS}", file=sys.stderr)
+        return 1
 
-    if AGY_OUT.is_file():
-        if dry_run:
-            print(f"[dry-run] Would ensure {AGY_MCP} exists from {AGY_OUT}")
-        elif not AGY_MCP.exists():
-            AGY_MCP.parent.mkdir(parents=True, exist_ok=True)
-            AGY_MCP.write_text(AGY_OUT.read_text(encoding="utf-8"), encoding="utf-8")
-            print(f"Initialized {AGY_MCP} from {AGY_OUT}")
-        else:
-            print(f"Preserved existing {AGY_MCP} (copy manually if you want to overwrite)")
+    incoming = json.loads(T3_OUT.read_text(encoding="utf-8"))
+    t3_data = json.loads(T3_SETTINGS.read_text(encoding="utf-8"))
+    existing = t3_data.get("mcpServers", {})
+    merged = copy.deepcopy(existing)
+    added = 0
+    for name, spec in incoming.items():
+        if name not in merged:
+            merged[name] = spec
+            added += 1
 
+    if dry_run:
+        print(f"[dry-run] Would merge {len(incoming)} server(s) ({added} new) into {T3_SETTINGS}")
+        return 0
+
+    t3_data["mcpServers"] = merged
+    T3_SETTINGS.write_text(json.dumps(t3_data, indent=2) + "\n", encoding="utf-8")
+    print(f"Merged T3 MCP server definitions ({added} new) into {T3_SETTINGS} (set API keys in T3 UI)")
     return 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Sync sanitized MCP configs for wdstack")
+    parser = argparse.ArgumentParser(description="Sync sanitized T3 Code MCP configs for wdstack")
     parser.add_argument("action", nargs="?", default="export", choices=["export", "apply"])
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()

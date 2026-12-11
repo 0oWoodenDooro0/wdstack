@@ -10,9 +10,8 @@ wdstack/
 ├── skills/             # 28 engineering & workflow skills (~/.gemini/config/skills)
 ├── hooks/              # Lifecycle hook scripts (~/.gemini/config/hooks)
 ├── hooks.json          # Antigravity hook bindings (~/.gemini/config/hooks.json)
-├── mcp/                # Sanitized MCP definitions (no plaintext secrets)
-│   ├── t3-mcp-servers.json
-│   └── antigravity-mcp.json
+├── mcp/                # Sanitized T3 Code MCP definitions (no plaintext secrets)
+│   └── t3-mcp-servers.json
 ├── skill-lock.json     # Upstream provenance lockfile (~/.agents/.skill-lock.json)
 ├── friction-log.md     # Cross-session workflow friction log
 ├── install.sh          # Idempotent symlink installer (+ --dry-run)
@@ -85,5 +84,5 @@ Upstream skills tracked in `skill-lock.json` originate from [`mattpocock/skills`
 
 ## Security Policy
 
-- `mcp_config.json` and T3 `settings.json` are intentionally **not** symlinked into this repository.
+- T3 `settings.json` is intentionally **not** symlinked into this repository; only sanitized `mcpServers` are exported via `sync-mcp.py`.
 - `./install.sh` activates `.githooks/pre-commit` to reject common API key/token patterns and sensitive filenames before commits.
