@@ -66,7 +66,7 @@ def summarize_changes(porcelain: str) -> str:
             label = f"skill:{parts[1]}"
         elif parts[0] in ("rules", "hooks", "mcp"):
             label = parts[0]
-        elif path in ("hooks.json", "skill-lock.json"):
+        elif path == "hooks.json":
             label = Path(path).stem
         else:
             label = parts[0]

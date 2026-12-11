@@ -89,7 +89,6 @@ link_item "$REPO_DIR/hooks.json"      "$GEMINI_CFG/hooks.json"
 seed_local_file "$REPO_DIR/friction-log.md" "$GEMINI_CFG/friction-log.md"
 
 link_item "$GEMINI_CFG/skills"        "$AGENTS_DIR/skills"
-link_item "$REPO_DIR/skill-lock.json" "$AGENTS_DIR/.skill-lock.json"
 link_item "$REPO_DIR/sync.py"         "$HOME/.local/bin/wdstack-sync"
 
 if [[ -d "$REPO_DIR/.git" ]]; then

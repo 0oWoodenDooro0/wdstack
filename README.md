@@ -12,7 +12,6 @@ wdstack/
 ├── hooks.json          # Antigravity hook bindings (~/.gemini/config/hooks.json)
 ├── mcp/                # Sanitized T3 Code MCP definitions (no plaintext secrets)
 │   └── t3-mcp-servers.json
-├── skill-lock.json     # Upstream provenance lockfile (~/.agents/.skill-lock.json)
 ├── friction-log.md     # Clean default template only (copied locally on install, never synced)
 ├── install.sh          # Idempotent symlink installer (+ --dry-run)
 ├── sync.py             # Safe commit + rebase pull + push (also linked as wdstack-sync)
@@ -30,7 +29,7 @@ cd ~/IdeaProjects/wdstack
 # Preview symlink changes first
 ./install.sh --dry-run
 
-# Link skills, rules, hooks, hooks.json, and skill-lock.json (seeds local friction-log.md if missing)
+# Link skills, rules, hooks, and hooks.json (seeds local friction-log.md if missing)
 ./install.sh
 
 # Optionally merge sanitized MCP server definitions into local T3 settings
@@ -85,7 +84,7 @@ Inside the `wdstack` project itself, auto-sync is skipped so you keep full manua
 - **Quality & Verification**: `tdd`, `code-review`, `diagnosing-bugs`, `verify-properties`, `test-audit`, `ui-qa`
 - **Meta & Learning**: `research`, `retro`, `prompt-audit`, `writing-for-agents`, `setup-matt-pocock-skills`
 
-Upstream skills tracked in `skill-lock.json` originate from [`mattpocock/skills`](https://github.com/mattpocock/skills).
+Several core engineering skills were originally adapted from [`mattpocock/skills`](https://github.com/mattpocock/skills).
 
 ## Security Policy
 

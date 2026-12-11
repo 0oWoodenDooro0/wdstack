@@ -12,7 +12,6 @@
 ## Layout & Verification
 
 - `skills/`, `rules/`, `hooks/`, `hooks.json` are symlinked into `~/.gemini/config/` by `./install.sh` (`friction-log.md` is seeded locally on first install and never symlinked).
-- `skill-lock.json` is symlinked to `~/.agents/.skill-lock.json`.
 - After editing scripts, verify:
   - `bash -n install.sh && ./install.sh --dry-run`
   - `python3 -m py_compile sync.py sync-mcp.py .githooks/pre-commit hooks/*.py`
