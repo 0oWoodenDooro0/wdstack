@@ -1,0 +1,89 @@
+# wdstack
+
+Personal AI coding agent harness — skills, always-on rules, safety/lint hooks, and sanitized MCP server definitions for Antigravity / T3 Code.
+
+## Layout
+
+```text
+wdstack/
+├── rules/              # Always-on agent rules (~/.gemini/config/rules)
+├── skills/             # 28 engineering & workflow skills (~/.gemini/config/skills)
+├── hooks/              # Lifecycle hook scripts (~/.gemini/config/hooks)
+├── hooks.json          # Antigravity hook bindings (~/.gemini/config/hooks.json)
+├── mcp/                # Sanitized MCP definitions (no plaintext secrets)
+│   ├── t3-mcp-servers.json
+│   └── antigravity-mcp.json
+├── skill-lock.json     # Upstream provenance lockfile (~/.agents/.skill-lock.json)
+├── friction-log.md     # Cross-session workflow friction log
+├── install.sh          # Idempotent symlink installer (+ --dry-run)
+├── sync-mcp.py         # Export/apply sanitized MCP server configs
+└── .githooks/
+    └── pre-commit      # Blocks accidental secret/token commits
+```
+
+## Quick Start
+
+```bash
+git clone git@github.com:0oWoodenDooro0/wdstack.git ~/IdeaProjects/wdstack
+cd ~/IdeaProjects/wdstack
+
+# Preview symlink changes first
+./install.sh --dry-run
+
+# Link skills, rules, hooks, hooks.json, friction-log.md, and skill-lock.json
+./install.sh
+
+# Optionally merge sanitized MCP server definitions into local T3 settings
+python3 sync-mcp.py apply --dry-run
+python3 sync-mcp.py apply
+```
+
+### Syncing MCP Changes Back to Repo
+
+```bash
+python3 sync-mcp.py export
+```
+
+`sync-mcp.py` strips sensitive header/env values (`sensitive: true` or key/token/secret names) before writing to `mcp/`. Actual credentials stay in T3 Code's encrypted local secret store (`~/.t3/userdata/secrets/`).
+
+## What's Inside
+
+### Rules (`rules/`)
+
+| Rule | Purpose |
+| --- | --- |
+| `default-coding-loop.md` | Domain check → TDD + proof → tiered review gate (localized vs substantive/high-risk) |
+| `delegation-routing.md` | Escalate-only-when-needed delegation ladder & model tiers (`Fast` / `Standard` / `High-reasoning`) |
+| `personal-defaults.md` | Language, project placement, docs/tracker conventions, batch execution & `$skill` rules |
+| `t3-background-commands.md` | Safe handling of long-running background commands in T3 Code (Antigravity ACP) |
+
+### Hooks (`hooks/` & `hooks.json`)
+
+| Hook | Trigger | Purpose |
+| --- | --- | --- |
+| `pre-tool-safety.py` | `PreToolUse` (`run_command\|read_file`) | Blocks reading credential files and dangerous git bypasses (`--no-verify`, force-push guards) |
+| `pre-tool-update-steps.py` | `PreToolUse` (`update_steps`) | Enforces skipping live checklist UI unless explicitly requested |
+| `post-edit-lint.py` | `PostToolUse` / `PreInvocation` | Runs fast syntax/lint checks after file edits |
+| `stop-bg-guard.py` | `Stop` | Prevents premature turn end while background tasks are still running |
+
+### MCP Servers (`mcp/t3-mcp-servers.json`)
+
+| Server | Transport | Default | Notes |
+| --- | --- | --- | --- |
+| `context7` | HTTP (`mcp.context7.com`) | enabled | Library & SDK docs lookup (`CONTEXT7_API_KEY` set locally) |
+| `stitch` | HTTP (`stitch.googleapis.com`) | disabled | Google Stitch UI design integration (`X-Goog-Api-Key` set locally) |
+| `chrome-devtools` | stdio (`chrome-devtools-mcp`) | disabled | Headless Chrome DevTools inspection |
+
+### Skills (`skills/`, 28 total)
+
+- **Delivery & Orchestration**: `autopilot`, `ship`, `implement`, `implement-spec`, `to-spec`, `to-tickets`, `triage`, `wrapup`, `handoff`, `pr`
+- **Design & Architecture**: `grilling`, `grill-with-docs`, `codebase-design`, `domain-modeling`, `improve-codebase-architecture`, `prototype`, `stitch-ui`
+- **Quality & Verification**: `tdd`, `code-review`, `diagnosing-bugs`, `verify-properties`, `test-audit`, `ui-qa`
+- **Meta & Learning**: `research`, `retro`, `prompt-audit`, `writing-for-agents`, `setup-matt-pocock-skills`
+
+Upstream skills tracked in `skill-lock.json` originate from [`mattpocock/skills`](https://github.com/mattpocock/skills).
+
+## Security Policy
+
+- `mcp_config.json` and T3 `settings.json` are intentionally **not** symlinked into this repository.
+- `./install.sh` activates `.githooks/pre-commit` to reject common API key/token patterns and sensitive filenames before commits.

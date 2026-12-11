@@ -1,0 +1,60 @@
+{
+  "t3-safety-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /home/user/.gemini/config/hooks/pre-tool-safety.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "t3-update-steps-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "update_steps",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /home/user/.gemini/config/hooks/pre-tool-update-steps.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "t3-post-edit-lint": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /home/user/.gemini/config/hooks/post-edit-lint.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 /home/user/.gemini/config/hooks/post-edit-lint.py",
+        "timeout": 5
+      }
+    ]
+  },
+  "t3-background-stop-guard": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 /home/user/.gemini/config/hooks/stop-bg-guard.py",
+        "timeout": 5
+      }
+    ]
+  }
+}
