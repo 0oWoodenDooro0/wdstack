@@ -56,5 +56,14 @@
         "timeout": 5
       }
     ]
+  },
+  "t3-wdstack-auto-sync": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 /home/user/.gemini/config/hooks/stop-wdstack-sync.py",
+        "timeout": 5
+      }
+    ]
   }
 }

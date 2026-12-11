@@ -15,7 +15,8 @@ wdstack/
 ├── skill-lock.json     # Upstream provenance lockfile (~/.agents/.skill-lock.json)
 ├── friction-log.md     # Cross-session workflow friction log
 ├── install.sh          # Idempotent symlink installer (+ --dry-run)
-├── sync-mcp.py         # Export/apply sanitized MCP server configs
+├── sync.py             # Safe commit + rebase pull + push (also linked as wdstack-sync)
+├── sync-mcp.py         # Export/apply sanitized T3 MCP server configs
 └── .githooks/
     └── pre-commit      # Blocks accidental secret/token commits
 ```
@@ -37,13 +38,16 @@ python3 sync-mcp.py apply --dry-run
 python3 sync-mcp.py apply
 ```
 
-### Syncing MCP Changes Back to Repo
+### Auto-Sync from Other T3 Projects
 
-```bash
-python3 sync-mcp.py export
-```
+Whenever an agent in **another** T3 project updates any symlinked skill, rule, hook, `friction-log.md`, or T3 MCP server config, the `Stop` hook (`hooks/stop-wdstack-sync.py`) detects the diff on turn end and launches `sync.py --auto` in the background:
+- Acquires `/tmp/wdstack-sync.lock` so parallel worktrees never race on git
+- Exports sanitized T3 `mcpServers` without secrets
+- Commits through `.githooks/pre-commit` (secret scanner still enforced)
+- Runs `git pull --rebase --autostash` and pushes to `origin/main`
+- Logs to `~/.t3/userdata/logs/wdstack-sync.log`
 
-`sync-mcp.py` strips sensitive header/env values (`sensitive: true` or key/token/secret names) before writing to `mcp/`. Actual credentials stay in T3 Code's encrypted local secret store (`~/.t3/userdata/secrets/`).
+Inside the `wdstack` project itself, auto-sync is skipped so you keep full manual git control (or run `wdstack-sync` / the `sync` project script anytime).
 
 ## What's Inside
 
@@ -64,6 +68,7 @@ python3 sync-mcp.py export
 | `pre-tool-update-steps.py` | `PreToolUse` (`update_steps`) | Enforces skipping live checklist UI unless explicitly requested |
 | `post-edit-lint.py` | `PostToolUse` / `PreInvocation` | Runs fast syntax/lint checks after file edits |
 | `stop-bg-guard.py` | `Stop` | Prevents premature turn end while background tasks are still running |
+| `stop-wdstack-sync.py` | `Stop` | Auto-commits & pushes `wdstack` updates made from other T3 projects |
 
 ### MCP Servers (`mcp/t3-mcp-servers.json`)
 

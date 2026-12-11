@@ -14,5 +14,5 @@
 - `skill-lock.json` is symlinked to `~/.agents/.skill-lock.json`.
 - After editing scripts, verify:
   - `bash -n install.sh && ./install.sh --dry-run`
-  - `python3 -m py_compile sync-mcp.py .githooks/pre-commit hooks/*.py`
-  - `python3 sync-mcp.py export`
+  - `python3 -m py_compile sync.py sync-mcp.py .githooks/pre-commit hooks/*.py`
+  - `python3 sync.py --dry-run`
