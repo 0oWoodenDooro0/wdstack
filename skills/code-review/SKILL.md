@@ -36,7 +36,7 @@ Call `orchestrator_capabilities` once if not yet called. For **High-Risk / Irrev
 **Scoped Re-checks**: Always use a fresh `delegate_task` (never `t3_thread_send`). Stage `<scratch>/review-incr.patch` via `python3 /home/user/.gemini/config/skills/code-review/scripts/stage_review.py --out <scratch> --incr <prev-reviewed-sha>`, omit `Spec` for pure internal refactors, and add a `## Re-check Scope` block with the prior findings checklist instructing the reviewer to verify only prior findings + whether `review-incr.patch` introduces new Hard Violations / Spec Divergences (skip new Judgement Calls).
 
 ## 4. Aggregate
-Keep `## Standards` and `## Spec` independent (passing one never masks failing the other). Write to `<scratch>/review-report.md` (with `HEAD` SHA) only if a remediation delegate will read it; otherwise present directly with a 1-line summary of totals and top issue per axis.
+Keep `## Standards` and `## Spec` independent (passing one never masks failing the other). If any reviewer flags `Risk Escalation: High-Risk`, treat the PR as **High-Risk / Irreversible** downstream (manual merge + Executive Review per `default-coding-loop.md` / `autopilot`). Write to `<scratch>/review-report.md` (with `HEAD` SHA) only if a remediation delegate will read it; otherwise present directly with a 1-line summary of totals and top issue per axis.
 
 ## 5. Remediation & Re-check Protocol (Blocking Gate)
 - **Blocking**: only **Hard Violations** and **Spec Missing/Divergences**. For Judgement Calls: fold trivial `Fix now` items into blocking fixes (or skip re-check if no blocking findings), and file tracker issues (per `docs/agents/issue-tracker.md`) for `File issue` and `Defer` items.

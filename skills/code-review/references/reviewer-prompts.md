@@ -1,6 +1,8 @@
 # Code Review Reviewer Rules & Smell Baseline
 
-Read only the section matching your assigned role (**Standards Reviewer**, **Spec Reviewer**, or **Combined Reviewer**). If you encounter a missing/broken staged artifact, silent tool failure, or conflicting repo/harness rule, append a 1-line `Harness / Env Friction:` note at the end of your report (omit if none).
+Read only the section matching your assigned role (**Standards Reviewer**, **Spec Reviewer**, or **Combined Reviewer**).
+- **Harness friction**: If you encounter a missing/broken staged artifact, silent tool failure, or conflicting repo/harness rule, append a 1-line `Harness / Env Friction:` note at the end of your report (omit if none).
+- **Risk escalation**: If the diff touches security/access boundaries (auth, permissions, secrets, injection vectors), irreversible state/data mutations, financial/money behavior, or breaking shared contracts/high blast radius, append a 1-line `Risk Escalation: High-Risk — <reason + file:line>` note at the end of your report (omit for routine low-risk changes).
 
 ## Standards Reviewer
 
