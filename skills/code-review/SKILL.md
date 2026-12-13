@@ -28,7 +28,7 @@ Reviewers are strictly read-only (no edits or test runs), and may use `read_file
 - **Standards**: repo judgement-call docs (`CODING_STANDARDS.md`, `CONTRIBUTING.md`); skip linter/test configs. Smells baseline is in `references/reviewer-prompts.md` (repo standards override smells; smells are always Judgement Calls).
 
 ## 3. Dispatch Reviewer(s)
-Call `orchestrator_capabilities` once if not yet called. For **High-Risk / Irreversible** PRs (per `default-coding-loop.md`), prefer a cross-vendor model for `Spec Review` when available to reduce shared blind spots. Pass **file pointers** (never paste diffs/rubrics into `task`):
+Call `orchestrator_capabilities` once if not yet called. Pass **file pointers** (never paste diffs/rubrics into `task`):
 - `/home/user/.gemini/config/skills/code-review/references/reviewer-prompts.md` (specify **Combined Reviewer**, **Standards Reviewer**, or **Spec Reviewer**)
 - `<scratch>/review-stat.txt`, `<scratch>/review-commits.txt`, `<scratch>/review-main.patch`, `<scratch>/review-tests.patch`
 - Repo-relative standards path(s) and spec path (if found).
