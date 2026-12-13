@@ -1,72 +1,80 @@
 ---
 name: prompt-audit
-description: "Audit project and global agent rules, skills, and harness structures (AGENTS.md, CLAUDE.md, hooks, delegation/review gates) for prompt debt, obsolete model-gap patches, cross-file conflicts, and progressive disclosure opportunities. Use when asked to audit, slim, unhobble, or recalibrate agent prompts, rules, skills, or harness hooks."
+description: "Audit all unstructured agent-facing text (AGENTS.md, CLAUDE.md, skills, cursor rules, coding standards, architecture/spec/ADR markdown docs), convert mechanically enforceable claims into executable code, types, lints, and tests, and run a pre-registered blinded ablation eval to prove what prose earns its context window. Use when asked to audit, slim, enforce, or empirically ablate agent prompts, rules, skills, or docs."
 disable-model-invocation: true
 ---
 
-# Prompt Audit
+# Prompt Audit (Enforce-First + Blinded Ablation)
 
-Prune prompt debt and obsolete harness structure from agent rules, skills, and hooks; resolve cross-file conflicts; and move occasional procedures behind progressive-disclosure pointers while preserving hidden project invariants and completion gates.
+Replace unstructured agent-facing prose with executable code, types, lints, and tests first, then prove empirically via a blinded ablation eval which remaining text actually earns its context window. Delete everything that fails the pre-registered prune rule, and turn recurring eval failure modes into lints or tests rather than new prose.
 
-Consult the `writing-for-agents` skill when refining context pointers, leading words, or information hierarchy. Track audit progress in scratch notes rather than `update_steps`.
+Track multi-step audit state, pre-registered protocols, blinded diffs, and scorecards in scratch files rather than `update_steps`. Keep global edits stack-agnostic.
 
-## Phase 1: Inventory & Ground-Truth Verification
+## Phase 1: Inventory & Three-Way Classification
 
-1. **Scan project scope**: Locate `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.github/copilot-instructions*`, `.claude/`, `.agents/`, `skills/`, and any agent/standards docs (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, `docs/agents/`).
-2. **Scan global scope & harness structure**: Check user-level rules, skills, and harness hooks (e.g., `~/.gemini/config/rules/`, `~/.gemini/config/skills/`, `~/.gemini/config/hooks.json`, `~/.gemini/config/hooks/`). Distinguish unmodified third-party skills from customized or project-polluted ones.
-3. **Gather empirical evidence**: Read `/home/user/.gemini/config/friction-log.md` (and repo `docs/agents/friction-log.md` if present) and run `python3 /home/user/.gemini/config/skills/retro/scripts/analyze_transcripts.py --last 15` when auditing global harness effectiveness so findings are grounded in observed friction, delegate overhead, and token trends.
-4. **Verify claims against the repo**: Cross-check doc statements against build manifests (`settings.gradle.kts`, `package.json`), CI workflows, git hooks, automated guardrail tests, and recent git history for rule files so stale paths, non-existent modules, and already-automated checks are caught empirically.
+1. **Discover all unstructured agent-facing text**:
+   - Scan project scope for `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.cursor/rules/*`, `.github/copilot-instructions*`, `.claude/`, `.agents/`, `skills/`, `CODING_STANDARDS.md`, `GLOSSARY.md`, `docs/agents/`, `docs/architecture/`, `docs/adr/`, and any recipes/spec markdown files. Record exact file count, byte size, and line count.
+   - Distinguish human-facing user/deployment docs (e.g., `README.md`) from agent instructions—inventory them transparently, but do not delete human deployment docs unless they contain stale agent-only directives.
+   - When global scope is requested, also inspect user-level rules, skills, hooks, and friction/transcript telemetry.
+2. **Verify every claim against ground truth**:
+   - Cross-check doc claims against source code, build manifests, CI workflows, git hooks, and existing lint/guardrail suites. Flag stale/contradictory prose, broken line links, and drifted schemas.
+3. **Classify every claim into one of three buckets**:
+   - **Restates code or types** → **Delete** (dead weight and drift risk).
+   - **Mechanically enforceable** → **Enforce, then delete** (convert into a linter, static check, compiler/type invariant, module-boundary rule, or test).
+   - **Irreducible judgment call** → **Candidate to keep** (only if concise AND survives Phase 3 ablation).
 
-**Completion criterion**: Full inventory of project/global prompt and harness files, empirical telemetry/friction loaded (when available), and factual claims verified against ground truth.
+**Completion criterion**: Full byte-sized inventory and claim-level classification verified against live code and CI.
 
-## Phase 2: Classify Every Rule
+## Phase 2: Enforce First & Prepare Ablation Conditions
 
-Evaluate each rule file line by line into four buckets:
+1. **Move enforceable rules into executable checks first**:
+   - Implement every mechanically enforceable rule from Phase 1 in the repo's linter, build guardrail, type system, or test suite, and wire it into CI / pre-commit hooks. Make lint violation messages self-contained so they do not depend on deleted docs.
+   - Fix any real codebase violations uncovered by the new checks, and add unit tests for those fixes.
+   - Verify every new/strengthened lint rule against **negative fixtures** (proving each rule fails on synthetic violations) and run the repo's full check suite until green.
+   - Commit this enforced base so all ablation conditions share identical executable code, types, tests, lints, and CI.
+2. **Construct three clean sibling commits differing ONLY in the text under test**:
+   - Branch all three directly off the common enforced base commit (never stack B on A or C on B, preventing git-history leakage):
+     - **Condition A (`eval/cond-A`)**: Full current instructions, skills, and agent-facing docs.
+     - **Condition B (`eval/cond-B`)**: Domain-only pruned instructions—dead/stale/restated docs deleted, root instructions shrunk, mechanically enforced prose removed, keeping only concise irreducible judgment calls and domain vocabulary/active decisions.
+     - **Condition C (`eval/cond-C`)**: Minimal root instructions only (default branch, verification commands; 0 skills and 0 extra agent docs).
+   - Verify all three commits pass the repo's mechanical lint suite cleanly.
 
-### 1. Delete
-- **Reasoning filler**: Instructions to "think step by step" or "reason carefully" (modern reasoning models think natively).
-- **Vague quality admonitions**: Unverifiable directives like "ensure high quality", "be thorough", or "double-check everything".
-- **Environment & stale caches**: Directory trees, obvious framework/language names, and CLI behavior the model observes directly—especially outdated module names or dead paths that actively mislead.
-- **Rigid micro-style bans**: Arbitrary limits like "no comments" or "max 1-line comments"; replace with one shared rule: *"Keep new code and comments consistent with the surrounding codebase."*
-- **Boosters & obsolete model-gap patches**: Uppercase effort boosters (`MUST`, `IMPORTANT`, `CRITICAL`, `NEVER`) that substitute for model effort/tier parameters, verification rituals ("double-check everything"), and hooks or mandatory sub-agent steps patching gaps newer models no longer exhibit.
-- **Sediment & duplicates**: Setup-wizard instructions ("Edit this table..."), dead feature branches (`flag: no` followed by `when yes...`), accidentally committed system/harness docs, rules duplicated from the active harness prompt, and mechanical rules already enforced by linters/tests.
+**Completion criterion**: Enforced base green on full CI checks; sibling commits `A`, `B`, `C` differ strictly in unstructured text.
 
-### 2. Resolve Conflicts, Sharpen & Recalibrate Harness
-- **Cross-file & hook contradictions**: Flag instructions that fight each other or collide with active hooks (e.g., a skill asking for `update_steps` while a rule/hook denies it, or a cleanup command blocked by a safety hook). Propose concrete resolution options with clear trigger conditions.
-- **Goal + rationale over fixed scripts**: For rules worth keeping, state **when they apply and why**. Replace rigid step-by-step prescriptions with goal + completion criteria unless exact step order or completeness truly matters.
-- **Harness gate calibration (especially after model upgrades)**: Audit `hooks.json` guardrails, mandatory sub-agent delegation (e.g., compulsory research specialists), and review thresholds (`code-review`, `default-coding-loop`) against observed token/turn cost and friction—flag gates that add cost without improving outcomes.
-- **Vague-but-necessary checks**: Rewrite into observable commands and outcomes (e.g., exact test command, quiet/failure flags, and exit gate).
-- **Negations**: Reframe prohibitions as positive target behavior unless a hard guardrail requires a ban.
+## Phase 3: Pre-Registered Blinded Ablation Eval
 
-### 3. Disclose Progressively (Skill Extraction)
-- Move occasional, multi-step SOPs (release checklists, issue-tracker/API workflows, deep debugging guides) out of always-loaded root docs behind one-line context pointers or on-demand skills.
-- Keep **global** skills stack-agnostic: replace hardcoded project build/test/container commands in global skills with pointers to the target repo's `AGENTS.md`.
+1. **Pre-register before launching any replicate** (write to a scratch protocol file):
+   - **Tasks**: Pick 1–2 representative real tasks from distinct subsystems with stable external contracts (so hidden probe tests run cleanly regardless of internal naming choices) and realistic, neutral task prompts that never mention docs, evals, or conditions.
+   - **Objective rubric (100 points per replicate)**:
+     - **Automated gates & hidden probe/stress tests (60 pts)**: Build + lint + existing tests + replicate's own tests + deterministic black-box hidden probe suite testing edge cases, boundaries, and failure modes.
+     - **Separate blinded judge model (40 pts)**: Correctness/edge-case safety, architecture/seam cleanliness, test quality/negative-boundary coverage, and domain naming/observability.
+   - **Pre-registered binding prune rule**: Drop the larger text set unless its median score beats the smaller set by at least `+2.0` points (`median(A) >= median(B) + 2.0` and `>= median(C) + 2.0` to keep A; `median(B) >= median(C) + 2.0` to keep B over C; otherwise keep C). Record an explicit dead-file check for docs opened 0 times (noting module sampling scope for per-module ADRs).
+2. **Run 3 fresh isolated replicates per condition** (`3 × 3 × N_tasks` runs):
+   - Launch each replicate in a fresh isolated git worktree off its condition commit using the same worker model/settings and verbatim prompt; instruct each worker to commit on its worktree branch without pushing or opening a PR.
+   - Run in bounded parallel waves (e.g., 3 concurrent workers) to avoid build/memory contention.
+3. **Audit transcripts for leaks and actual doc opens**:
+   - Read full tool activity for every replicate (paginating through all items).
+   - Record which markdown files were **actually opened** (`status != "failed"`, separating real reads from `file does not exist` probes or `rg`/`find` path listings) versus merely sitting on disk or auto-injected in the system prompt.
+   - Verify zero leaks (no reading parent worktrees, no `git log`/`git show` of sibling commits, no `.md` edits in diffs).
+4. **Grade blinded artifacts only**:
+   - Run the automated gates and hidden probe suite on every replicate commit in a clean detached evaluation worktree.
+   - Generate diff packets stripped of commit/index SHAs, branch names, worktree paths, condition labels, and notes; randomly shuffle into opaque IDs (`S01..SN`) while storing the blinding key separately.
+   - Grade the blinded diffs using a **separate higher-tier judge model** with zero parent history, requesting structured per-submission scores and a list of recurring failure modes.
 
-### 4. Strictly Keep
-- **Hidden invariants & gotchas**: Business logic, API quirks, cache eviction rules, payload/chunking limits, forbidden packages, and version pins not inferable from code alone.
-- **Definition of Done & safety boundaries**: Exact inner-loop, pre-PR, and CI-parity commands, plus explicit conditions requiring human confirmation.
+**Completion criterion**: All replicates executed, transcripts audited with zero leaks, hidden probes scored, and blinded judge JSON collected.
 
-**Completion criterion**: Every audited line/section is assigned to Delete, Conflict/Rewrite, Disclose, or Keep with concrete evidence.
+## Phase 4: Prune, Convert Failure Modes & Report
 
-## Phase 3: Report & Preview Unified Diff (Read-Only Gate)
-
-**Present the full audit report and Unified Diff before modifying any file.** Include:
-
-1. **Scope**: Project and global files inspected.
-2. **Deletions**: File, exact line/quote, and deletion reason.
-3. **Conflicts, Rewrites & Harness Recalibration**: Cross-file/hook conflicts with resolution options, Before -> After for sharpened rules, and any hook/delegation/review-gate recalibration candidates backed by friction or transcript data.
-4. **Skill Extractions**: Occasional SOPs to extract (with proposed trigger description) and repo-specific rules to decouple from global skills.
-5. **Retained Core Rules**: Explicit summary of kept gotchas, invariants, and DoD so the user can confirm nothing vital was dropped.
-6. **Unified Diff**: Complete patch grouped into **Project Scope** and **Global Scope** (if global changes are proposed).
-
-Confirm before editing using `ask_question` when multiple approval scopes exist (e.g., `(Recommended) Apply Project + Global`, `Apply Project-only`, `Cancel / revise`), or a brief plain-text confirmation for a single-scope yes/no check.
-
-**Completion criterion**: Report and Unified Diff delivered; zero files modified prior to explicit user approval.
-
-## Phase 4: Apply & Verify
-
-After explicit approval:
-1. Apply only the approved patch scope.
-2. Verify there are no dangling pointers or stale references (`rg` for removed paths/terms), inspect `git status` / `git diff --stat`, and run the repo's mechanical/doc guardrail checks if applicable.
-
-**Completion criterion**: Approved edits applied cleanly, stale references absent, and verification results reported accurately.
+1. **Apply the pre-registered prune rule**:
+   - Unblind scores, compute per-task and overall medians/means, and apply the winning condition's doc set on the working branch.
+   - Delete every file and prose section that failed the prune rule, and remove temporary `eval/cond-*` branches/worktrees.
+2. **Turn recurring failure modes into code, lints, or tests—never new prose**:
+   - For every failure mode recurring in `>= 2` replicates (especially gaps exposed in existing production code or lints), convert it into an executable lint rule, type constraint, production bugfix, or regression test.
+3. **Final verification & report**:
+   - Run the repo's full verification suite (`check` / tests / lints, plus container build if required by repo CI) on the final `HEAD`.
+   - Deliver a concise report (with full inventory and raw tables in an artifact when large) covering:
+     1. Inventory & classification (before/after byte counts).
+     2. Executable lints/tests added and real codebase bugs caught.
+     3. Unblinded scorecard (automated probes + blinded judge, per-task & overall medians) and binding prune decision.
+     4. Transcript audit: which docs/skills were never opened, leak verification, and where extra text helped or hurt.
+     5. Recurring failure modes converted into lints/tests (and any open module-sampling decisions).
