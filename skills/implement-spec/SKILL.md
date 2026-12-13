@@ -21,9 +21,9 @@ The tickets form a **task graph** with blocking relationships between them. Ther
 Route every `delegate_task` (`mode: "async"`, omitting `runtimeMode`) per `/home/user/.gemini/config/rules/delegation-routing.md`:
 - **Isolation & Main-Session Fast Path**:
   - **Single ready ticket (`Frontier == 1`, `In-Flight == 0`)**: implement directly in the main session (per `delegation-routing.md` and `/home/user/.gemini/config/skills/tdd/SKILL.md`) when coordinator context is clean; use `delegate_task(isolation: "shared")` only when context is heavy or an explicit tier override is needed.
-  - **Concurrent frontier (`Frontier > 1` or `In-Flight > 0`)**: dispatch one `delegate_task(isolation: "worktree")` per ready ticket in the same turn so parallel edits and tests stay conflict-free.
-  - Use `isolation: "shared"` for research, review, and heavy-context offload.
-- **Maximal Parallel Dispatch**: Always saturate execution by dispatching all unoccupied parallel tickets on the frontier in the **same turn**.
+  - **Sequential Coding-tier queue (`pi` / `swift-qwen4`)**: when ready tickets fit **Coding** tier per `delegation-routing.md`, run them **one at a time sequentially** (`isolation: "shared"`, or `"worktree"` if running alongside a cloud ticket) instead of spilling routine tickets to cloud `Standard` solely for parallelism.
+  - **Concurrent cloud frontier (`Frontier > 1` or `In-Flight > 0`)**: when multiple tickets genuinely require cloud tiers (`Standard`/`High-reasoning`) or the user asks for parallel speed, dispatch each concurrent ticket in the same turn with `isolation: "worktree"` so parallel edits and tests stay conflict-free.
+  - Use `isolation: "shared"` for single active delegates, research, review, and heavy-context offload.
 - **Sparse Communication & Coordinator Isolation**: Brief delegates with **context pointers** (`/home/user/.gemini/config/skills/implement/references/implementer.md`, `/home/user/.gemini/config/skills/tdd/SKILL.md`, `AGENTS.md`, staged `<coordinator-scratch>/spec.md`, ticket issue number, verified `context-map.md` path, integration branch/commit) rather than pasting file contents. For delegated tickets, keep the coordinator out of reading full implementation/test files—only inspect exact conflict lines during a merge conflict or `<= 3`-file remediations.
 
 ## Steps
@@ -54,7 +54,8 @@ Otherwise, when `>= 2` tickets touch shared modules, conventions, or unfamiliar 
   - If the ticket is scoped (`<= 5` files) and coordinator context is clean, implement and commit directly on the integration branch per `/home/user/.gemini/config/skills/tdd/SKILL.md` (zero cold-start overhead).
   - Otherwise dispatch one `delegate_task` (`role: "implementation"`, `mode: "async"`, `isolation: "shared"`, tier per `delegation-routing.md`: **Coding** for well-specified tickets, **Standard**/**High-reasoning** for structural/complex work).
 - **If 2+ tickets are ready (or any ticket is already in-flight)**:
-  Dispatch **every** unoccupied ticket on the frontier in the **same turn** via `delegate_task` (`role: "implementation"`, `mode: "async"`, `isolation: "worktree"`, routing 1 well-specified ticket to **Coding** (`pi`) when its slot is free and remaining parallel tickets to **Standard**, or **High-reasoning** for complex cross-module/concurrency tickets).
+  - Route well-specified tickets to **Coding** (`pi` / `swift-qwen4`) **one at a time sequentially** (`isolation: "shared"` when alone, `"worktree"` when running alongside a cloud ticket) rather than overflowing to cloud `Standard` just for parallelism.
+  - Dispatch any ready tickets that genuinely require cloud tiers (`Standard` / `High-reasoning`, or user-requested parallel speed) concurrently in the same turn via `delegate_task(role: "implementation", mode: "async", isolation: "worktree")`.
 
 **Task Brief** (for every ticket):
 - Context pointers to `/home/user/.gemini/config/skills/implement/references/implementer.md`, `/home/user/.gemini/config/skills/tdd/SKILL.md`, `AGENTS.md`, ticket issue number/title, staged `<coordinator-scratch>/spec.md`, verified `<coordinator-scratch>/context-map.md` path (when generated), seam interface file, and the integration branch name + `HEAD` commit SHA. Keep the brief sparse when the pointed spec/ticket already carries the prose.
