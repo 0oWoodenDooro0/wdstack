@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +22,27 @@ TEST_PATTERNS = [
     "tests/**",
     "__tests__/**",
 ]
+
+STANDARD_CANDIDATES = (
+    "CODING_STANDARDS.md",
+    "CONTRIBUTING.md",
+    "docs/CODING_STANDARDS.md",
+    "docs/CONTRIBUTING.md",
+)
+
+POLICY_BASENAMES = {
+    "AGENTS.md",
+    "CLAUDE.md",
+    "CODING_STANDARDS.md",
+    "CONTRIBUTING.md",
+    ".gitlab-ci.yml",
+}
+
+POLICY_PREFIXES = (
+    ".githooks/",
+    ".husky/",
+    ".github/workflows/",
+)
 
 
 def run_git(args: list[str], cwd: str | None = None, check: bool = True) -> str:
@@ -52,6 +74,39 @@ def resolve_base(base_arg: str | None, cwd: str | None) -> str:
     raise RuntimeError(
         "Could not resolve base ref (tried origin/master, origin/main, master, main); pass --base <ref>."
     )
+
+
+def is_policy_file(path: str) -> bool:
+    norm = path.replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    return os.path.basename(norm) in POLICY_BASENAMES or any(norm.startswith(p) for p in POLICY_PREFIXES)
+
+
+def detect_policy_files(diff_args: list[str], cwd: str | None) -> list[str]:
+    out = run_git(["diff", "--no-renames", "--name-only", *diff_args], cwd=cwd)
+    return sorted({line.strip() for line in out.splitlines() if line.strip() and is_policy_file(line.strip())})
+
+
+def stage_base_standards(base_sha: str, out_dir: Path, cwd: str | None) -> dict[str, str]:
+    base_dir = out_dir / "base-standards"
+    if base_dir.exists():
+        shutil.rmtree(base_dir)
+    staged: dict[str, str] = {}
+    for rel in STANDARD_CANDIDATES:
+        proc = subprocess.run(
+            ["git", "show", f"{base_sha}:{rel}"],
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        if proc.returncode == 0:
+            dest = base_dir / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(proc.stdout, encoding="utf-8")
+            staged[rel] = str(dest)
+    return staged
 
 
 def count_numstat(diff_args: list[str], pathspecs: list[str], cwd: str | None) -> tuple[int, int]:
@@ -94,12 +149,14 @@ def main() -> int:
         stat_text = run_git(["diff", "-M", "--stat", f"{prev_sha}..HEAD"], cwd=args.repo)
         stat_path = out_dir / "review-incr-stat.txt"
         stat_path.write_text(stat_text, encoding="utf-8")
+        policy_files = detect_policy_files([f"{prev_sha}..HEAD"], args.repo)
         print(
             json.dumps(
                 {
                     "mode": "incremental",
                     "prev": prev_sha,
                     "head": head_sha,
+                    "policy_files_modified": policy_files,
                     "artifacts": {
                         "incr_patch": str(incr_path),
                         "incr_stat": str(stat_path),
@@ -143,6 +200,8 @@ def main() -> int:
 
     prod_files, prod_lines = count_numstat(diff_range, exclude_specs, args.repo)
     test_files, test_lines = count_numstat(diff_range, TEST_PATTERNS, args.repo)
+    policy_files = detect_policy_files(diff_range, args.repo)
+    base_standards = stage_base_standards(base_sha, out_dir, args.repo)
     recommended_mode = "B" if prod_files > 5 else "A"
 
     print(
@@ -155,12 +214,14 @@ def main() -> int:
                 "prod_changed_lines": prod_lines,
                 "test_files": test_files,
                 "test_changed_lines": test_lines,
+                "policy_files_modified": policy_files,
                 "recommended_review_mode": recommended_mode,
                 "artifacts": {
                     "commits": str(commits_path),
                     "stat": str(stat_path),
                     "main_patch": str(main_path),
                     "tests_patch": str(tests_path),
+                    "base_standards": base_standards,
                 },
             },
             indent=2,
