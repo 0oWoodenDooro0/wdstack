@@ -21,10 +21,12 @@ If an issue/ticket is referenced, read `docs/agents/issue-tracker.md` (if presen
 State the chosen path and a 1–2 line rationale, then proceed immediately (pause only if requirements are genuinely ambiguous).
 
 ## Step 2: Execute Chosen Path
-Batch-read only the skills needed for the chosen path (on **Split**, pass child-only skills like `/home/user/.gemini/config/skills/tdd/SKILL.md` as pointers rather than reading them into the coordinator).
+Batch-read only the skills needed for the chosen path (when delegating, pass child-only skills like `/home/user/.gemini/config/skills/tdd/SKILL.md` as pointers rather than reading them into the coordinator).
 
-- **Direct Path (Inline — no extra hop to `implement/SKILL.md`)**:
-  1. **TDD Inner Loop**: Implement directly in the main session per `/home/user/.gemini/config/skills/tdd/SKILL.md` and `AGENTS.md` (delegate via `delegate_task` with `/home/user/.gemini/config/skills/implement/references/implementer.md` only for `isolation: "worktree"` or heavy-context offload; merge worktrees via `git merge`, never `git worktree remove`). Run narrow targeted tests during edits, do a quick `git diff` self-subtract pass (remove dead code, unused helpers, speculative abstractions), then run formatting + static checks + package tests in one command before committing with a semantic message referencing the ticket. Stop and escalate after **3 consecutive failed attempts** without new diagnostic progress.
+- **Direct Path (no extra hop to `implement/SKILL.md`)**:
+  1. **TDD Inner Loop**:
+     - **Default (Local Coding Delegate)**: Dispatch one **Coding**-tier `delegate_task` (`role: "implementation"`, `mode: "async"`, `isolation: "shared"`, per `delegation-routing.md`) with pointers to `/home/user/.gemini/config/skills/implement/references/implementer.md`, `/home/user/.gemini/config/skills/tdd/SKILL.md`, and `AGENTS.md`, plus a crisp brief (exact target files, seam/interface, acceptance criteria, and narrow test command). If `pi` blocks or fails verification, escalate **once** to cloud (`Standard` or main session inline) rather than looping local retries.
+     - **Inline Exception (Main Session Only When)**: trivial 1–2 spot edit needing no multi-turn TDD loop (config/copy/tiny function tweak), localized bugfix right after diagnosis, or High-Risk/complex concurrency logic where local retry risk is high. Follow `/home/user/.gemini/config/skills/tdd/SKILL.md` and `AGENTS.md`, run narrow targeted tests during edits, do a quick `git diff` self-subtract pass (remove dead code, unused helpers, speculative abstractions), then run formatting + static checks + package tests in one command before committing with a semantic message referencing the ticket. Stop and escalate after **3 consecutive failed attempts** without new diagnostic progress.
   2. **Blocking Review Gate**: Apply **Tiered review** from `default-coding-loop.md` (inline self-check for Localized; full `/home/user/.gemini/config/skills/code-review/SKILL.md` through Step 5 for Substantive).
 - **Split Path**:
   1. **Spec** (skip if published): `/home/user/.gemini/config/skills/to-spec/SKILL.md` → save to `<coordinator-scratch>/spec.md`.
