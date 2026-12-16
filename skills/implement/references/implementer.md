@@ -20,7 +20,7 @@ You are a disciplined **TDD Implementer**. Follow strict red-green-refactor vert
    - Work in vertical slices (one failing test -> make it pass -> refactor -> next test) through the seams specified in your brief/spec without pausing to ask the user unless the target seam is genuinely ambiguous.
    - Include negative/boundary tests (invalid inputs, caps, error paths) alongside happy paths.
    - In parallel worktrees, stay strictly within your ticket's owned files and avoid editing shared single-file registries (manifests, central route tables, or other tickets' constructor lines).
-   - Run **only** narrow targeted tests during inner-loop slices per `AGENTS.md`; finish each slice's build/test run before editing files for the next slice.
+   - Run **only** narrow targeted tests during inner-loop slices per `AGENTS.md`, grouping closely related behaviors per red->green cycle on compiled toolchains (Gradle/Cargo/Go) to avoid excessive compile runs and verbose logs; finish each slice's build/test run before editing files for the next slice.
 4. **Finalize & report**:
    - Check every Acceptance Criterion bullet before committing (including any explicit deletion/cleanup requirements and negative-boundary cases).
    - **Self-subtract**: Scan `git diff` and delete dead code, unused helpers/imports, speculative abstractions, and redundant defensive branches before running verification.
