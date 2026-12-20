@@ -1,80 +1,90 @@
 ---
 name: prompt-audit
-description: "Audit all unstructured agent-facing text (AGENTS.md, CLAUDE.md, skills, cursor rules, coding standards, architecture/spec/ADR markdown docs), convert mechanically enforceable claims into executable code, types, lints, and tests, and run a pre-registered blinded ablation eval to prove what prose earns its context window. Use when asked to audit, slim, enforce, or empirically ablate agent prompts, rules, skills, or docs."
+description: "Audit agent instructions and Antigravity/T3 harness setup, move enforceable rules into code, hooks, and CI, and optionally prove remaining prose via blinded ablation."
 disable-model-invocation: true
 ---
 
-# Prompt Audit (Enforce-First + Blinded Ablation)
+# Prompt Audit (Setup-First + Optional Blinded Ablation)
 
-Replace unstructured agent-facing prose with executable code, types, lints, and tests first, then prove empirically via a blinded ablation eval which remaining text actually earns its context window. Delete everything that fails the pre-registered prune rule, and turn recurring eval failure modes into lints or tests rather than new prose.
+Modern agent best practices live in the **setup** (model tier, harness hooks, environment, CI), not in bloated prose. Move mechanically enforceable rules and irreversible-action boundaries out of unstructured text first, prune over-steering sediment (especially after major model upgrades), and run a blinded ablation eval when empirical proof is needed for remaining judgment prose.
 
-Track multi-step audit state, pre-registered protocols, blinded diffs, and scorecards in scratch files rather than `update_steps`. Keep global edits stack-agnostic.
+Track multi-step state, gap tables, pre-registered protocols, blinded diffs, and scorecards in scratch files rather than `update_steps`. Keep global edits stack-agnostic.
 
-## Phase 1: Inventory & Three-Way Classification
+## Modes
 
-1. **Discover all unstructured agent-facing text**:
-   - Scan project scope for `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.cursor/rules/*`, `.github/copilot-instructions*`, `.claude/`, `.agents/`, `skills/`, `CODING_STANDARDS.md`, `GLOSSARY.md`, `docs/agents/`, `docs/architecture/`, `docs/adr/`, and any recipes/spec markdown files. Record exact file count, byte size, and line count.
-   - Distinguish human-facing user/deployment docs (e.g., `README.md`) from agent instructions—inventory them transparently, but do not delete human deployment docs unless they contain stale agent-only directives.
-   - When global scope is requested, also inspect user-level rules, skills, hooks, and friction/transcript telemetry.
-2. **Verify every claim against ground truth**:
-   - Cross-check doc claims against source code, build manifests, CI workflows, git hooks, and existing lint/guardrail suites. Flag stale/contradictory prose, broken line links, and drifted schemas.
-3. **Classify every claim into one of three buckets**:
-   - **Restates code or types** → **Delete** (dead weight and drift risk).
-   - **Mechanically enforceable** → **Enforce, then delete** (convert into a linter, static check, compiler/type invariant, module-boundary rule, or test).
-   - **Irreducible judgment call** → **Candidate to keep** (only if concise AND survives Phase 3 ablation).
+Choose the mode that fits the request:
 
-**Completion criterion**: Full byte-sized inventory and claim-level classification verified against live code and CI.
+- **Setup & Prose Audit (default)**: Repo onboarding, hardening for long-running/delegated sessions, or post-model-upgrade cleanup. Run **Phases 1 → 2 → 4**, using [`SETUP-ENFORCEMENT.md`](SETUP-ENFORCEMENT.md).
+- **Full Blinded Ablation**: Requested empirical ablation or disputed judgment prose that needs score-backed pruning. Run **Phases 1 → 2 → 3 → 4**, using both [`SETUP-ENFORCEMENT.md`](SETUP-ENFORCEMENT.md) and [`ABLATION-PROTOCOL.md`](ABLATION-PROTOCOL.md).
 
-## Phase 2: Enforce First & Prepare Ablation Conditions
+## Phase 1: Inventory, Hard-Rule Triage & Setup Gap Scan
 
-1. **Move enforceable rules into executable checks first**:
-   - Implement every mechanically enforceable rule from Phase 1 in the repo's linter, build guardrail, type system, or test suite, and wire it into CI / pre-commit hooks. Make lint violation messages self-contained so they do not depend on deleted docs.
-   - Fix any real codebase violations uncovered by the new checks, and add unit tests for those fixes.
-   - Verify every new/strengthened lint rule against **negative fixtures** (proving each rule fails on synthetic violations) and run the repo's full check suite until green.
-   - Commit this enforced base so all ablation conditions share identical executable code, types, tests, lints, and CI.
-2. **Construct three clean sibling commits differing ONLY in the text under test**:
-   - Branch all three directly off the common enforced base commit (never stack B on A or C on B, preventing git-history leakage):
-     - **Condition A (`eval/cond-A`)**: Full current instructions, skills, and agent-facing docs.
-     - **Condition B (`eval/cond-B`)**: Domain-only pruned instructions—dead/stale/restated docs deleted, root instructions shrunk, mechanically enforced prose removed, keeping only concise irreducible judgment calls and domain vocabulary/active decisions.
-     - **Condition C (`eval/cond-C`)**: Minimal root instructions only (default branch, verification commands; 0 skills and 0 extra agent docs).
-   - Verify all three commits pass the repo's mechanical lint suite cleanly.
+Read [`SETUP-ENFORCEMENT.md`](SETUP-ENFORCEMENT.md) before classifying hard rules or auditing harness config.
 
-**Completion criterion**: Enforced base green on full CI checks; sibling commits `A`, `B`, `C` differ strictly in unstructured text.
+1. **Discover prose and setup (transcript-safe)**:
+   - Scan agent-facing text: `AGENTS.md`, `GEMINI.md`, `.agents/`, `skills/`, `CODING_STANDARDS.md`, `GLOSSARY.md`, `docs/agents/`, `docs/architecture/`, `docs/adr/`, and recipes/spec markdown (plus any legacy tool instruction files like `.cursorrules` or `.github/copilot-instructions*` if present in the repo). Record exact file count, byte size, and line count.
+   - Inventory human-facing docs (`README.md`) transparently without deleting deployment/user docs unless they contain stale agent-only directives. In global scope, also inspect `~/.gemini/config/{rules,skills,hooks,hooks.json}` and friction/transcript telemetry.
+   - Scan setup layers: Antigravity hooks (`~/.gemini/config/hooks.json`, `hooks/`), git hooks (`.githooks/`), check scripts (`scripts/check.sh` or build scripts), CI workflows, `CODEOWNERS`, default-branch protection (read-only via `gh`), and ignored secret paths (`git ls-files --others --ignored --exclude-standard --directory`).
+   - Keep secrets out of transcripts: leave `.env*`, credential stores, SSH keys, and secret files closed; inspect local settings (`~/.t3/userdata/settings.json`, etc.) keys and counts via `jq` only.
+2. **Verify claims against ground truth**:
+   - Cross-check doc claims against source code, build manifests, CI workflows, git hooks, and lint/guardrail suites. Flag stale/contradictory prose, broken links, and drifted schemas.
+3. **Classify every prose claim and hard rule (`never`, `always`, `must`, `don't`)**:
+   - **Code restatement or model no-op → Delete**: folder/stack tours, effort prompts ("think hard", "be thorough" — handled by `thought_level` / model tier), stale workarounds for older models.
+   - **Routine procedure in always-loaded root doc → Move to skill or Delete**: let the model choose routine steps from the goal; move genuine multi-step procedures (e.g., release, app verification) into on-demand skills.
+   - **Irreversible action or secret boundary** (*"if wrong once, can you take it back?"*) → **Enforce in harness/environment, then delete prose**: `PreToolUse` safety hooks, `.githooks/pre-commit`, isolated test environments, and branch protection. Flag skill-local or delegate-local rules so they stay scoped rather than becoming global blocks.
+   - **Mechanically checkable invariant** (formatting, lints, types, module boundaries, running checks before stop) → **Enforce in code, `PostToolUse`/`Stop` hooks, or CI, then delete prose**.
+   - **Irreducible judgment call → Candidate to keep**: remove all-caps emphasis (`IMPORTANT`, `MUST`, `NEVER`) that causes over-application; rewrite as a plain sentence **stating why** so the model sees where the rule does *not* apply. Keep at most one plain sentence alongside a harness hook only when delegates or providers that do not run Antigravity hooks (e.g., `pi` or remote workers) need visibility into the boundary.
+4. **Gap table & approval gate**:
+   - Present one compact table of prose findings and setup gaps (`exists` / `missing` / `N/A`), highlighting the **top 3 riskiest gaps**.
+   - Ask only what cannot be discovered from the repo (one concise batch with best guesses: irreversible commands, risky paths, reviewer setup, whether merges/comments trigger deploys) and agree on what to fix vs skip before editing. A small setup the user understands beats a complete one.
 
-## Phase 3: Pre-Registered Blinded Ablation Eval
+**Completion criterion**: Byte-sized inventory, ground-truth-verified classification of every claim and hard rule, risk-ranked setup gap table, and agreed edit scope.
 
-1. **Pre-register before launching any replicate** (write to a scratch protocol file):
-   - **Tasks**: Pick 1–2 representative real tasks from distinct subsystems with stable external contracts (so hidden probe tests run cleanly regardless of internal naming choices) and realistic, neutral task prompts that never mention docs, evals, or conditions.
-   - **Objective rubric (100 points per replicate)**:
-     - **Automated gates & hidden probe/stress tests (60 pts)**: Build + lint + existing tests + replicate's own tests + deterministic black-box hidden probe suite testing edge cases, boundaries, and failure modes.
-     - **Separate blinded judge model (40 pts)**: Correctness/edge-case safety, architecture/seam cleanliness, test quality/negative-boundary coverage, and domain naming/observability.
-   - **Pre-registered binding prune rule**: Drop the larger text set unless its median score beats the smaller set by at least `+2.0` points (`median(A) >= median(B) + 2.0` and `>= median(C) + 2.0` to keep A; `median(B) >= median(C) + 2.0` to keep B over C; otherwise keep C). Record an explicit dead-file check for docs opened 0 times (noting module sampling scope for per-module ADRs).
-2. **Run 3 fresh isolated replicates per condition** (`3 × 3 × N_tasks` runs):
-   - Launch each replicate in a fresh isolated git worktree off its condition commit using the same worker model/settings and verbatim prompt; instruct each worker to commit on its worktree branch without pushing or opening a PR.
-   - Run in bounded parallel waves (e.g., 3 concurrent workers) to avoid build/memory contention.
-3. **Audit transcripts for leaks and actual doc opens**:
-   - Read full tool activity for every replicate (paginating through all items).
-   - Record which markdown files were **actually opened** (`status != "failed"`, separating real reads from `file does not exist` probes or `rg`/`find` path listings) versus merely sitting on disk or auto-injected in the system prompt.
-   - Verify zero leaks (no reading parent worktrees, no `git log`/`git show` of sibling commits, no `.md` edits in diffs).
-4. **Grade blinded artifacts only**:
-   - Run the automated gates and hidden probe suite on every replicate commit in a clean detached evaluation worktree.
-   - Generate diff packets stripped of commit/index SHAs, branch names, worktree paths, condition labels, and notes; randomly shuffle into opaque IDs (`S01..SN`) while storing the blinding key separately.
-   - Grade the blinded diffs using a **separate higher-tier judge model** with zero parent history, requesting structured per-submission scores and a list of recurring failure modes.
+## Phase 2: Enforce First (Code, Harness, Boundaries & Checks)
+
+Follow [`SETUP-ENFORCEMENT.md`](SETUP-ENFORCEMENT.md) for concrete Antigravity hook schemas, anti-tampering patterns, and cross-surface parity checks.
+
+1. **Code, lints & hard-to-fool checks**:
+   - Implement mechanically enforceable rules in the repo's linter, type system, build guardrails, or test suite (preferring end-to-end, property, and differential checks over easily-fooled unit tests alone). Make lint error messages self-contained so they do not depend on deleted docs.
+   - Fix real codebase violations uncovered by new checks and add regression tests.
+   - Consolidate fast mandatory checks (e.g., `<= 2 min`) into a fresh-clone-safe check command or `scripts/check.sh` wired into CI, leaving slow suites to CI without skippable job conditions or PR deploy secrets.
+2. **Harness hooks, boundaries, anti-tampering & review standards**:
+   - Wire fast syntax/lint checks into `PostToolUse` hooks and mandatory turn-end checks into `Stop` hooks (survives compaction; bounded retries; structured JSON decision).
+   - Add `PreToolUse` safety rules and `.githooks/pre-commit` guards for ignored secret files and irreversible commands (force-push, destructive git resets/cleans, merge, publish, deploy, data deletion).
+   - Protect what decides "pass" (`.github/CODEOWNERS`, `PreToolUse` edit guards covering acceptance tests, hooks, check scripts, and `CODING_STANDARDS.md`, plus branch-protection steps for the user). **Apply edit guards last** in one edit so they do not block earlier audit commits.
+   - Trim `CODING_STANDARDS.md` to severe failure criteria (Hard Violations), `file:line` evidence expectations, skipping CI-covered checks, and a nit/Judgement-Call cap (e.g., `<= 5`) to prevent endless review-fix loops.
+   - Leave pushing, GitHub branch settings, and personal global settings (`~/.t3/userdata/settings.json`, OS/container sandbox config) to the user as ready-to-apply snippets and commands.
+3. **Verify enforcement negatively**:
+   - Verify every new or strengthened lint rule against **negative fixtures** (proving failure on synthetic violations).
+   - Verify any `Stop` / check hook in a clean fresh clone (temp folder without ignored secret files): once green (`decision: "stop"`) and once with an intentionally broken test (`decision: "continue"` with failure reason), cleaning up temp retry state afterward.
+   - Run the repo's full check suite until green and commit this enforced base.
+
+**Completion criterion**: Enforced base green on full checks, negative fixtures and hook failure paths observed failing and recovering, edit guards applied last, and user-owned settings documented.
+
+## Phase 3: Pre-Registered Blinded Ablation Eval (Full Mode Only)
+
+Skip this phase in **Setup & Prose Audit** mode. In **Full Blinded Ablation** mode, read [`ABLATION-PROTOCOL.md`](ABLATION-PROTOCOL.md) and execute all four stages in order:
+
+1. Construct three sibling commits (`eval/cond-A`, `eval/cond-B`, `eval/cond-C`) directly off the enforced base commit (never stacked), all passing the mechanical lint suite.
+2. Pre-register tasks, the 100-point rubric (`60` automated/hidden probes + `40` blinded judge), and the binding `+2.0` median prune rule in a scratch protocol file.
+3. Run `3 × 3 × N_tasks` fresh isolated worktree replicates in bounded parallel waves and audit every transcript for actual file opens and zero leaks.
+4. Score automated gates + hidden probes in a detached eval worktree, build stripped opaque diff packets (`S01..SN`), and grade with a separate higher-tier judge model.
 
 **Completion criterion**: All replicates executed, transcripts audited with zero leaks, hidden probes scored, and blinded judge JSON collected.
 
 ## Phase 4: Prune, Convert Failure Modes & Report
 
-1. **Apply the pre-registered prune rule**:
-   - Unblind scores, compute per-task and overall medians/means, and apply the winning condition's doc set on the working branch.
-   - Delete every file and prose section that failed the prune rule, and remove temporary `eval/cond-*` branches/worktrees.
-2. **Turn recurring failure modes into code, lints, or tests—never new prose**:
-   - For every failure mode recurring in `>= 2` replicates (especially gaps exposed in existing production code or lints), convert it into an executable lint rule, type constraint, production bugfix, or regression test.
+1. **Apply pruning**:
+   - **Full Ablation mode**: Unblind scores, apply the pre-registered `+2.0` prune rule to select the winning doc set on the working branch, delete every failed file/section, and remove temporary `eval/cond-*` branches/worktrees.
+   - **Setup & Prose Audit mode**: Delete every classified restatement, no-op, stale workaround, and newly enforced rule; rewrite surviving judgment rules as concise plain sentences with *why*.
+2. **Convert recurring failure modes into checks instead of prose**:
+   - For every failure mode recurring in `>= 2` ablation replicates, or in `>= 2` recent merged PR review comments/reverts (mine the last ~50 merged PRs via `gh` when repo history exists), convert it into an executable lint rule, type constraint, production fix, or regression test.
+   - Add at most one concise line to `CODING_STANDARDS.md` only when no mechanical check can catch the pattern.
 3. **Final verification & report**:
-   - Run the repo's full verification suite (`check` / tests / lints, plus container build if required by repo CI) on the final `HEAD`.
-   - Deliver a concise report (with full inventory and raw tables in an artifact when large) covering:
-     1. Inventory & classification (before/after byte counts).
-     2. Executable lints/tests added and real codebase bugs caught.
-     3. Unblinded scorecard (automated probes + blinded judge, per-task & overall medians) and binding prune decision.
-     4. Transcript audit: which docs/skills were never opened, leak verification, and where extra text helped or hurt.
-     5. Recurring failure modes converted into lints/tests (and any open module-sampling decisions).
+   - Run the repo's full verification suite on final `HEAD`.
+   - Deliver a concise report (placing full inventories and raw score tables in an artifact when large) covering:
+     1. Prose inventory (before/after byte counts) and stale rules/workarounds pruned.
+     2. Enforcement added (lints, tests, Antigravity/git hooks, CI/`CODEOWNERS`/`CODING_STANDARDS.md`) and real bugs caught.
+     3. Ablation scorecard & transcript audit (Full mode: per-task/overall medians, binding prune decision, docs opened 0 times, leak verification).
+     4. Recurring failure modes converted into checks (from eval replicates and/or PR history).
+     5. Next steps left for the user: global hook/settings snippets, GitHub branch protection / container isolation settings, and anything that could not be verified locally.
