@@ -41,6 +41,20 @@
       }
     ]
   },
+  "t3-ask-question-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "ask_question",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /home/user/.gemini/config/hooks/pre-tool-ask-question.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
   "t3-delegate-target-guard": {
     "PreToolUse": [
       {

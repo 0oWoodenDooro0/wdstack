@@ -71,6 +71,13 @@ CMD_RULES = [
         "Blocked by pre-tool-safety hook: potential credential exfiltration over network.",
     ),
     (
+        "deny",
+        re.compile(
+            r"<(?:\uff5c[^\s>]{1,40}\uff5c|\|(?:endoftext|im_start|im_end|eot_id|begin_of_text|end_of_text|fim_prefix|fim_middle|fim_suffix)\|)>",
+        ),
+        "Blocked by pre-tool-safety hook: stray LLM control token detected in shell command; regenerate a clean command.",
+    ),
+    (
         "force_ask",
         re.compile(rf"(?:^|[;&|(]\s*){RTK_PREFIX}git\s+push\b[^\n;&|]*(?:--force(?:-with-lease)?\b|\s-f\b)"),
         "Force push detected; requires explicit user confirmation.",
@@ -92,6 +99,25 @@ CMD_RULES = [
 
 WORKTREE_REMOVE_RE = re.compile(rf"(?:^|[;&|(]\s*){RTK_PREFIX}git\s+worktree\s+remove\b([^\n;&|)]*)")
 MKTEMP_VAR_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)=\$\(\s*mktemp\s+-d\s*\)")
+CMD_SEGMENT_SPLIT_RE = re.compile(r"(?:&&|\|\||[;\n|])")
+GH_VIEW_CMD_RE = re.compile(rf"^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*{RTK_PREFIX}gh\s+(?:issue|pr)\s+view\b")
+STDOUT_REDIRECT_RE = re.compile(r"(?:^|[^0-9>])(?:1|&)?>>?(?!&)")
+
+
+def check_gh_view_redirect(cmd: str) -> dict | None:
+    """Block `gh issue|pr view ... > file` without `--json` (0-byte non-TTY stdout bug)."""
+    for segment in CMD_SEGMENT_SPLIT_RE.split(cmd):
+        if not GH_VIEW_CMD_RE.search(segment):
+            continue
+        if STDOUT_REDIRECT_RE.search(segment) and not re.search(r"(?:^|\s)--json(?:\s|=|$)", segment):
+            return {
+                "decision": "deny",
+                "reason": (
+                    "Blocked by pre-tool-safety hook: `gh issue|pr view` redirected without `--json` "
+                    "can write 0 bytes in non-TTY shells. Pass `--json <fields> --jq ...` or use `read_issue`."
+                ),
+            }
+    return None
 
 
 def _is_safe_tmp_worktree_target(target: str, mktemp_vars: set[str]) -> bool:
@@ -168,6 +194,10 @@ def main() -> None:
     wt_res = check_worktree_remove(cmd)
     if wt_res is not None:
         print(json.dumps(wt_res))
+        return
+    gh_res = check_gh_view_redirect(cmd)
+    if gh_res is not None:
+        print(json.dumps(gh_res))
         return
     for decision, pattern, reason in CMD_RULES:
         if pattern.search(cmd):
