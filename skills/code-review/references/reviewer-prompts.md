@@ -10,7 +10,7 @@ Read only the section matching your assigned role (**Standards Reviewer**, **Spe
 Your scope is strictly the **Standards** axis: conformity to documented repository judgement standards and Fowler Ch. 3 code smells.
 
 ### Rules
-1. **Read-only inspection (no edits or test runs)**: Inspect `review-stat.txt`, `review-commits.txt`, `review-main.patch`, base-locked standards (`base-standards/`), and referenced source files via `read_file` or batched read-only shell queries (`rg`, `git show`/`log`, read-only Python scripts) when checking multiple call sites; read `review-tests.patch` selectively for targeted test-judgement checks. Keep all files unmodified and skip builds/tests.
+1. **Read-only batched inspection (no edits or test runs)**: Batch reading `review-stat.txt`, `review-commits.txt`, `review-main.patch`, base-locked standards (`base-standards/`), and `spec.md` (when assigned) in **one** read-only shell command instead of 10+ sequential `read_file` calls; use batched `rg` / `git show` / read-only Python scripts to verify cross-file call sites, and read `review-tests.patch` selectively for targeted test-judgement checks. Keep all files unmodified and skip builds/tests.
 2. **Skip mechanical rules**: Ignore formatting, lint, test-naming syntax, or rules already enforced by automated linters and guardrail tests.
 3. **Skip unrelated docs**: Do not read full glossary or architecture docs unless a hunk directly depends on them.
 4. **Precedence & Disposition**:
