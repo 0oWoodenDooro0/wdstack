@@ -73,7 +73,7 @@ Confirm:
 
 - [ ] The loop produces the failure mode the **user** described, not a different failure that happens to be nearby. Wrong bug = wrong fix.
 - [ ] The failure is reproducible across multiple runs (or, for non-deterministic bugs, reproducible at a high enough rate to debug against).
-- [ ] You have captured the exact symptom (error message, wrong output, slow timing) so later phases can verify the fix actually addresses it.
+- [ ] You have captured the exact symptom (error message, wrong output, slow timing) so later phases can verify the fix actually addresses it. If `rtk` condenses shell output and hides exact symptom lines, stack frames, or `[DEBUG-...]` probe logs, re-run that command with `rtk bypass <cmd>`.
 
 ### Minimise
 

@@ -40,43 +40,45 @@ SENSITIVE_PATH_PATTERN = (
     r")"
 )
 
+RTK_PREFIX = r"(?:rtk(?:\s+(?:-[a-zA-Z0-9-]+|bypass|proxy))*\s+)?"
+
 CMD_RULES = [
     (
         "deny",
-        re.compile(r"(?:^|[;&|(]\s*)git\s+commit\b[^\n;&|]*(?:--no-verify\b|\s-n\b)"),
+        re.compile(rf"(?:^|[;&|(]\s*){RTK_PREFIX}git\s+commit\b[^\n;&|]*(?:--no-verify\b|\s-n\b)"),
         "Blocked by pre-tool-safety hook: do not bypass .githooks with git commit --no-verify / -n.",
     ),
     (
         "deny",
-        re.compile(r"(?:^|[;&|(]\s*)git\s+push\b[^\n;&|]*--no-verify\b"),
+        re.compile(rf"(?:^|[;&|(]\s*){RTK_PREFIX}git\s+push\b[^\n;&|]*--no-verify\b"),
         "Blocked by pre-tool-safety hook: do not bypass .githooks with git push --no-verify.",
     ),
     (
         "deny",
-        re.compile(r"(?:^|[;&|(]\s*)git\s+worktree\s+prune\b"),
+        re.compile(rf"(?:^|[;&|(]\s*){RTK_PREFIX}git\s+worktree\s+prune\b"),
         "Blocked by pre-tool-safety hook: leave T3-managed worktree cleanup to T3 Code.",
     ),
     (
         "deny",
         re.compile(
-            r"(?:^|[;&|(]\s*)(?:env|printenv)\b[^\n|]*\|\s*(?:curl|wget|nc|ncat|socat)\b"
-            + r"|(?:curl|wget|nc|ncat|socat)\b[^\n;&|]*"
+            rf"(?:^|[;&|(]\s*){RTK_PREFIX}(?:env|printenv)\b[^\n|]*\|\s*{RTK_PREFIX}(?:curl|wget|nc|ncat|socat)\b"
+            + rf"|{RTK_PREFIX}(?:curl|wget|nc|ncat|socat)\b[^\n;&|]*"
             + SENSITIVE_PATH_PATTERN
             + r"|"
             + SENSITIVE_PATH_PATTERN
-            + r"[^\n|]*\|\s*(?:curl|wget|nc|ncat|socat)\b"
+            + rf"[^\n|]*\|\s*{RTK_PREFIX}(?:curl|wget|nc|ncat|socat)\b"
         ),
         "Blocked by pre-tool-safety hook: potential credential exfiltration over network.",
     ),
     (
         "force_ask",
-        re.compile(r"(?:^|[;&|(]\s*)git\s+push\b[^\n;&|]*(?:--force(?:-with-lease)?\b|\s-f\b)"),
+        re.compile(rf"(?:^|[;&|(]\s*){RTK_PREFIX}git\s+push\b[^\n;&|]*(?:--force(?:-with-lease)?\b|\s-f\b)"),
         "Force push detected; requires explicit user confirmation.",
     ),
     (
         "force_ask",
         re.compile(
-            r"(?:^|[;&|(]\s*)git\s+(?:reset\s+--hard\b|clean\s+-[a-zA-Z]*f[a-zA-Z]*d|clean\s+-[a-zA-Z]*d[a-zA-Z]*f)"
+            rf"(?:^|[;&|(]\s*){RTK_PREFIX}git\s+(?:reset\s+--hard\b|clean\s+-[a-zA-Z]*f[a-zA-Z]*d|clean\s+-[a-zA-Z]*d[a-zA-Z]*f)"
         ),
         "Destructive git command detected; requires explicit user confirmation.",
     ),
@@ -88,7 +90,7 @@ CMD_RULES = [
 ]
 
 
-WORKTREE_REMOVE_RE = re.compile(r"(?:^|[;&|(]\s*)git\s+worktree\s+remove\b([^\n;&|)]*)")
+WORKTREE_REMOVE_RE = re.compile(rf"(?:^|[;&|(]\s*){RTK_PREFIX}git\s+worktree\s+remove\b([^\n;&|)]*)")
 MKTEMP_VAR_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)=\$\(\s*mktemp\s+-d\s*\)")
 
 

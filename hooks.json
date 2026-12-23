@@ -13,6 +13,20 @@
       }
     ]
   },
+  "t3-rtk-rewrite": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PATH=\"$HOME/.local/bin:$PATH\"; command -v rtk >/dev/null 2>&1 && exec rtk hook antigravity || printf '{\"decision\":\"allow\"}\\n'",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "t3-update-steps-guard": {
     "PreToolUse": [
       {
