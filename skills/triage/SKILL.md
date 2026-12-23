@@ -71,7 +71,13 @@ Show counts and a one-line summary per item. Let the maintainer pick.
 
 1. **Gather context.** Read the full issue or PR (body, comments, labels, author, dates; for a PR, the diff too). Parse any prior triage notes so you don't re-ask resolved questions. Explore the codebase using the project's domain glossary, respecting ADRs in the area. Run two checks against the codebase: (a) **redundancy**: search for an existing implementation of the requested behavior by domain concept (not just the request's wording), and report where you looked. If found, it's an already-implemented `wontfix` (step 5). (b) **prior rejection**: read `.out-of-scope/*.md` and surface any that resembles this request.
 
-2. **Recommend.** Tell the maintainer your category and state recommendation with reasoning, plus a brief codebase summary relevant to the request (including whether it's already implemented). Wait for direction.
+2. **Recommend.** Tell the maintainer your category and state recommendation with reasoning, plus a brief codebase summary relevant to the request (including whether it's already implemented). Classify the issue on **Risk × Verifiability** (`low`/`high` risk × `easy`/`hard` to verify automatically) to guide delegation:
+   - `low risk + easy to verify`: strong `ready-for-agent` candidate (note when batchable as routine/papercut work).
+   - `low risk + hard to verify`: `ready-for-agent` only with a safe exposure/rollback plan (flag or staged rollout) or an added check.
+   - `high risk + easy to verify`: `ready-for-agent` with explicit evidence review (tests, shadow runs, metrics) rather than line-by-line diff review.
+   - `high risk + hard to verify` (pricing, core UX, trust boundaries): `ready-for-human` (or grill/prototype first).
+   - If a **verification gap** (missing test harness, sandbox, or eval) is what blocks safe delegation, call it out explicitly so the check is built first.
+   Wait for direction.
 
 3. **Verify the claim.** Before any grilling, check that the claim holds up. For a bug, reproduce it from the reporter's steps. For a PR, confirm the diff does what it claims: check it out, run the relevant tests or commands. Report what happened: confirmed (with code path), failed, or insufficient detail (a strong `needs-info` signal). A confirmed verification makes a much stronger agent brief.
 

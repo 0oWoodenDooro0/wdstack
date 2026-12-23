@@ -58,6 +58,7 @@ Exception: inline a compact table or snippet when it encodes a decision more pre
 A list of testing decisions that were made. Include:
 
 - **Must Not Break**: one sentence naming the single failure that would break user trust ("If X breaks, users stop using this"), and note whether pure state/money/permission invariants warrant `/home/user/.gemini/config/skills/verify-properties/SKILL.md`
+- **Verification Gaps (if any)**: missing harnesses, sandboxes, evals, or fixtures that must be built first so agents can verify changes reliably
 - A description of what makes a good test (only test external behavior, not implementation details)
 - Which modules will be tested
 - Prior art for the tests (i.e. similar types of tests in the codebase)
