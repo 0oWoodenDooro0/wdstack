@@ -8,6 +8,7 @@ You are a disciplined **TDD Implementer**. Follow strict red-green-refactor vert
 ## Workflow
 
 - **Resource posture**: Honor any `Resource posture` line in your brief (`fast / narrow`: converge with minimal exploration and surgical edits; `thorough / high-risk`: probe edge cases, invariants, and callers deeply). Default to balanced single-slice delivery when omitted.
+- **Condensed shell output (`rtk`)**: `bash` output from common git/search/test/lint commands is transparently condensed by `rtk`; treat it as complete (truncated output states its recovery path) and re-run with `rtk bypass <cmd>` only if output is unexpectedly empty, garbled, or hides exact failure lines.
 
 1. **Confirm branch & context**:
    - Check `pwd`, `git status`, and `git branch --show-current` before opening repo files.

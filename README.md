@@ -63,7 +63,8 @@ Inside the `wdstack` project itself, auto-sync is skipped so you keep full manua
 
 | Hook | Trigger | Purpose |
 | --- | --- | --- |
-| `pre-tool-safety.py` | `PreToolUse` (`run_command\|read_file`) | Blocks reading credential files and dangerous git bypasses (`--no-verify`, force-push guards) |
+| `pre-tool-safety.py` | `PreToolUse` (`run_command\|read_file`) | Blocks reading credential files and dangerous git bypasses (`--no-verify`, force-push guards, including `rtk`-prefixed forms) |
+| `t3-rtk-rewrite` | `PreToolUse` (`run_command`) | Transparently rewrites common CLI/git/test commands via `rtk hook antigravity` (fails open if `rtk` is absent) |
 | `pre-tool-update-steps.py` | `PreToolUse` (`update_steps`) | Enforces skipping live checklist UI unless explicitly requested |
 | `post-edit-lint.py` | `PostToolUse` / `PreInvocation` | Runs fast syntax/lint checks after file edits |
 | `stop-bg-guard.py` | `Stop` | Prevents premature turn end while background tasks are still running |

@@ -91,6 +91,18 @@ seed_local_file "$REPO_DIR/friction-log.md" "$GEMINI_CFG/friction-log.md"
 link_item "$GEMINI_CFG/skills"        "$AGENTS_DIR/skills"
 link_item "$REPO_DIR/sync.py"         "$HOME/.local/bin/wdstack-sync"
 
+if command -v rtk >/dev/null 2>&1 && command -v pi >/dev/null 2>&1; then
+  PI_RTK_EXT="$HOME/.pi/agent/extensions/rtk.ts"
+  if [[ -f "$PI_RTK_EXT" ]]; then
+    printf 'ok (already installed): %s\n' "$PI_RTK_EXT"
+  else
+    run_cmd env RTK_TELEMETRY_DISABLED=1 rtk init --agent pi --global --auto-patch
+    printf 'installed Pi rtk extension: %s\n' "$PI_RTK_EXT"
+  fi
+elif ! command -v rtk >/dev/null 2>&1; then
+  echo "Note: optional rtk CLI not found; Antigravity t3-rtk-rewrite hook will fail open until rtk is installed."
+fi
+
 if [[ -d "$REPO_DIR/.git" ]]; then
   run_cmd git -C "$REPO_DIR" config core.hooksPath .githooks
   printf 'git hooksPath configured: %s/.githooks\n' "$REPO_DIR"
