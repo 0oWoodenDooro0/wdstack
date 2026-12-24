@@ -10,6 +10,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+_HOOK_DIR = os.path.dirname(os.path.realpath(__file__))
+if _HOOK_DIR not in sys.path:
+    sys.path.insert(0, _HOOK_DIR)
+
+from _hook_flags import is_disabled
+
 REPO_DIR = Path("/home/user/IdeaProjects/wdstack").resolve()
 SYNC_SCRIPT = REPO_DIR / "sync.py"
 T3_SETTINGS = Path.home() / ".t3" / "userdata" / "settings.json"
@@ -86,6 +92,10 @@ def infer_source_name(cwd: str) -> str:
 
 
 def main() -> None:
+    if is_disabled("stop-wdstack-sync", "t3-wdstack-auto-sync"):
+        print(json.dumps({"decision": "stop"}))
+        return
+
     try:
         payload = json.load(sys.stdin)
     except Exception:

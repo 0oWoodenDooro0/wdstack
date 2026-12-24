@@ -5,6 +5,12 @@ import json
 import os
 import sys
 
+_HOOK_DIR = os.path.dirname(os.path.realpath(__file__))
+if _HOOK_DIR not in sys.path:
+    sys.path.insert(0, _HOOK_DIR)
+
+from _hook_flags import is_disabled
+
 
 def last_tool_was_schedule(transcript_path: str) -> bool:
     if not transcript_path or not os.path.isfile(transcript_path):
@@ -38,6 +44,10 @@ def last_tool_was_schedule(transcript_path: str) -> bool:
 
 
 def main() -> None:
+    if is_disabled("stop-bg-guard", "t3-background-stop-guard"):
+        print(json.dumps({"decision": "stop"}))
+        return
+
     try:
         payload = json.load(sys.stdin)
     except Exception:

@@ -14,8 +14,10 @@ wdstack/
 │   └── t3-mcp-servers.json
 ├── friction-log.md     # Clean default template only (copied locally on install, never synced)
 ├── install.sh          # Idempotent symlink installer (+ --dry-run)
+├── doctor.py           # Repo, symlink, and T3 ACP bridge health check
 ├── sync.py             # Safe commit + rebase pull + push (also linked as wdstack-sync)
 ├── sync-mcp.py         # Export/apply sanitized T3 MCP server configs
+├── tests/              # Offline hook & doctor regression tests
 └── .githooks/
     └── pre-commit      # Blocks accidental secret/token commits
 ```
@@ -63,12 +65,14 @@ Inside the `wdstack` project itself, auto-sync is skipped so you keep full manua
 
 | Hook | Trigger | Purpose |
 | --- | --- | --- |
-| `pre-tool-safety.py` | `PreToolUse` (`run_command\|read_file`) | Blocks reading credential files and dangerous git bypasses (`--no-verify`, force-push guards, including `rtk`-prefixed forms) |
+| `pre-tool-safety.py` | `PreToolUse` (`run_command\|read_file\|edit_file\|write_file`) | Blocks reading credential files, dangerous git bypasses (`--no-verify`, force-push guards, including `rtk`-prefixed forms), and unconfirmed edits to existing linter/formatter configs |
 | `t3-rtk-rewrite` | `PreToolUse` (`run_command`) | Transparently rewrites common CLI/git/test commands via `rtk hook antigravity` (fails open if `rtk` is absent) |
 | `pre-tool-update-steps.py` | `PreToolUse` (`update_steps`) | Enforces skipping live checklist UI unless explicitly requested |
 | `post-edit-lint.py` | `PostToolUse` / `PreInvocation` | Runs fast syntax/lint checks after file edits |
 | `stop-bg-guard.py` | `Stop` | Prevents premature turn end while background tasks are still running |
 | `stop-wdstack-sync.py` | `Stop` | Auto-commits & pushes `wdstack` updates made from other T3 projects |
+
+Runtime escape hatches: set `WDSTACK_DISABLED_HOOKS=<id1,id2>` (e.g., `config-protection`, `post-edit-lint`, or `all`) or `WDSTACK_HOOKS_ENABLED=0` to temporarily bypass hooks without editing `hooks.json`. Run `python3 doctor.py` to check symlink and T3 ACP bridge health, and `python3 -m unittest discover -s tests -v` for offline hook regression tests.
 
 ### MCP Servers (`mcp/t3-mcp-servers.json`)
 

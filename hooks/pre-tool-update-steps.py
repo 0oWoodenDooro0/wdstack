@@ -4,8 +4,15 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
+
+_HOOK_DIR = os.path.dirname(os.path.realpath(__file__))
+if _HOOK_DIR not in sys.path:
+    sys.path.insert(0, _HOOK_DIR)
+
+from _hook_flags import is_disabled
 
 STRIP_T3_INSTRUCTIONS_RE = re.compile(
     r"<t3_code_instructions>.*?</t3_code_instructions>", re.DOTALL | re.IGNORECASE
@@ -23,6 +30,10 @@ def extract_user_text(raw: str) -> str:
 
 
 def main() -> None:
+    if is_disabled("pre-tool-update-steps", "t3-update-steps-guard"):
+        print(json.dumps({"decision": "allow"}))
+        return
+
     try:
         payload = json.load(sys.stdin)
     except Exception:
