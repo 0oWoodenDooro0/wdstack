@@ -19,6 +19,12 @@ import subprocess
 import sys
 from typing import Any
 
+_HOOK_DIR = os.path.dirname(os.path.realpath(__file__))
+if _HOOK_DIR not in sys.path:
+    sys.path.insert(0, _HOOK_DIR)
+
+from _hook_flags import is_disabled
+
 SKIP_PATH_PARTS = ("/.system_generated/", "/brain/", "/scratch/", "/.git/", "/node_modules/")
 JSONC_NAMES = ("tsconfig", "jsconfig")
 MAX_FILE_BYTES = 512 * 1024
@@ -252,6 +258,10 @@ def handle_pre_invocation(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> None:
+    if is_disabled("post-edit-lint", "t3-post-edit-lint"):
+        print("{}")
+        return
+
     try:
         payload = json.load(sys.stdin)
     except Exception:

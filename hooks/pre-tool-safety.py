@@ -1,15 +1,96 @@
 #!/usr/bin/env python3
-"""Antigravity PreToolUse hook for run_command and read_file safety guardrails."""
+"""Antigravity PreToolUse hook for run_command, read_file, and edit/write safety guardrails."""
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
 import shlex
 import sys
 
+_HOOK_DIR = os.path.dirname(os.path.realpath(__file__))
+if _HOOK_DIR not in sys.path:
+    sys.path.insert(0, _HOOK_DIR)
+
+from _hook_flags import is_disabled
+
 HOME = os.path.expanduser("~")
+
+# Dedicated linter/formatter/ignore config files: allow first-time creation,
+# but require explicit confirmation before modifying existing rules.
+PROTECTED_CONFIG_FILES = frozenset(
+    {
+        # JS / TS linters & formatters
+        ".eslintrc",
+        ".eslintrc.js",
+        ".eslintrc.cjs",
+        ".eslintrc.mjs",
+        ".eslintrc.json",
+        ".eslintrc.yml",
+        ".eslintrc.yaml",
+        "eslint.config.js",
+        "eslint.config.mjs",
+        "eslint.config.cjs",
+        "eslint.config.ts",
+        "eslint.config.mts",
+        "eslint.config.cts",
+        ".prettierrc",
+        ".prettierrc.js",
+        ".prettierrc.cjs",
+        ".prettierrc.mjs",
+        ".prettierrc.json",
+        ".prettierrc.yml",
+        ".prettierrc.yaml",
+        ".prettierrc.toml",
+        "prettier.config.js",
+        "prettier.config.cjs",
+        "prettier.config.mjs",
+        "prettier.config.ts",
+        "biome.json",
+        "biome.jsonc",
+        ".oxlintrc.json",
+        "oxlint.config.ts",
+        "oxlint.config.mjs",
+        "oxlint.config.js",
+        ".stylelintrc",
+        ".stylelintrc.json",
+        ".stylelintrc.yml",
+        ".stylelintrc.yaml",
+        ".stylelintrc.js",
+        "stylelint.config.js",
+        "stylelint.config.mjs",
+        ".markdownlint.json",
+        ".markdownlint.jsonc",
+        ".markdownlint.yaml",
+        ".markdownlint.yml",
+        ".markdownlint-cli2.jsonc",
+        ".markdownlint-cli2.yaml",
+        ".markdownlint-cli2.cjs",
+        ".markdownlint-cli2.mjs",
+        # Ignore files that silently bypass checks
+        ".eslintignore",
+        ".prettierignore",
+        ".stylelintignore",
+        ".markdownlintignore",
+        ".ruffignore",
+        # Python / Rust / Go lint & format configs
+        "ruff.toml",
+        ".ruff.toml",
+        ".flake8",
+        ".pylintrc",
+        "pylintrc",
+        "mypy.ini",
+        ".mypy.ini",
+        "rustfmt.toml",
+        ".rustfmt.toml",
+        "clippy.toml",
+        ".clippy.toml",
+        ".golangci.yml",
+        ".golangci.yaml",
+    }
+)
 
 # High-sensitivity credential files: never allow direct read_file without manual handling.
 DENY_READ_PREFIXES = (
@@ -174,19 +255,89 @@ def check_read_file(args: dict) -> dict | None:
     return None
 
 
-def main() -> None:
+def _path_exists_fail_closed(path: str) -> bool:
     try:
-        payload = json.load(sys.stdin)
-    except Exception:
+        os.lstat(path)
+        return True
+    except OSError as exc:
+        return exc.errno != errno.ENOENT
+
+
+def check_config_protection(args: dict, cwd: str) -> dict | None:
+    """Require confirmation before modifying an existing linter/formatter/ignore config."""
+    if is_disabled("config-protection"):
+        return None
+    raw = args.get("Path") or args.get("path") or ""
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    expanded = os.path.expanduser(raw)
+    target = os.path.abspath(expanded if os.path.isabs(expanded) else os.path.join(cwd, expanded))
+    resolved = os.path.realpath(target)
+
+    matched_path: str | None = None
+    matched_basename = ""
+    for candidate in (target, resolved):
+        base = os.path.basename(candidate)
+        if base.lower() in PROTECTED_CONFIG_FILES:
+            matched_path = candidate
+            matched_basename = base
+            break
+
+    if matched_path is None:
+        return None
+
+    # Allow first-time creation (ENOENT); fail closed on any other lstat error or dangling symlink.
+    if not _path_exists_fail_closed(target) and not _path_exists_fail_closed(matched_path):
+        return None
+
+    return {
+        "decision": "force_ask",
+        "reason": (
+            f"Modifying existing linter/formatter config ({matched_basename}); fix source code to satisfy "
+            "rules instead, or confirm if this config change is intentional."
+        ),
+    }
+
+
+def _emit_force_ask(reason: str) -> None:
+    print(json.dumps({"decision": "force_ask", "reason": reason}))
+
+
+def main() -> None:
+    if is_disabled("pre-tool-safety", "t3-safety-gate"):
         print(json.dumps({"decision": "allow"}))
         return
 
-    tool_call = payload.get("toolCall") or {}
+    try:
+        payload = json.load(sys.stdin)
+    except Exception:
+        _emit_force_ask("pre-tool-safety hook could not parse tool payload; confirm before proceeding.")
+        return
+
+    if not isinstance(payload, dict):
+        _emit_force_ask("pre-tool-safety hook received non-object tool payload; confirm before proceeding.")
+        return
+
+    tool_call = payload.get("toolCall")
+    if not isinstance(tool_call, dict):
+        _emit_force_ask("pre-tool-safety hook received malformed toolCall; confirm before proceeding.")
+        return
     name = str(tool_call.get("name") or "")
-    args = tool_call.get("args") or {}
+    args = tool_call.get("args")
+    if args is None:
+        args = {}
+    if not isinstance(args, dict):
+        _emit_force_ask("pre-tool-safety hook received malformed toolCall.args; confirm before proceeding.")
+        return
 
     if name == "read_file":
         res = check_read_file(args)
+        print(json.dumps(res or {"decision": "allow"}))
+        return
+
+    if name in ("edit_file", "write_file"):
+        cwd = str(payload.get("cwd") or os.getcwd())
+        res = check_config_protection(args, cwd)
         print(json.dumps(res or {"decision": "allow"}))
         return
 
