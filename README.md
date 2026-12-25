@@ -87,7 +87,7 @@ Runtime escape hatches: set `WDSTACK_DISABLED_HOOKS=<id1,id2>` (e.g., `config-pr
 - **Delivery & Orchestration**: `autopilot`, `ship`, `implement`, `implement-spec`, `to-spec`, `to-tickets`, `triage`, `wrapup`, `handoff`, `pr`
 - **Design & Architecture**: `grilling`, `grill-with-docs`, `codebase-design`, `domain-modeling`, `improve-codebase-architecture`, `prototype`, `stitch-ui`
 - **Quality & Verification**: `tdd`, `code-review`, `diagnosing-bugs`, `verify-properties`, `test-audit`, `ui-qa`
-- **Meta & Learning**: `research`, `retro`, `prompt-audit`, `writing-for-agents`, `setup-matt-pocock-skills`
+- **Meta & Learning**: `research`, `retro`, `prompt-audit`, `writing-for-agents`, `setup-repo`
 
 Several core engineering skills were originally adapted from [`mattpocock/skills`](https://github.com/mattpocock/skills).
 

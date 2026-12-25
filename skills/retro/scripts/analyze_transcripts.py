@@ -12,9 +12,12 @@ import re
 import statistics
 from typing import Any
 
-DEFAULT_BRAIN_GLOB = "/home/user/.t3/userdata/providers/antigravity/*/antigravity-acp/brain"
-DEFAULT_SKILLS_DIR = "/home/user/.gemini/config/skills"
-DEFAULT_FRICTION_LOG = "/home/user/.gemini/config/friction-log.md"
+HOME_DIR = os.path.expanduser("~")
+DEFAULT_BRAIN_GLOB = os.path.join(
+    HOME_DIR, ".t3", "userdata", "providers", "antigravity", "*", "antigravity-acp", "brain"
+)
+DEFAULT_SKILLS_DIR = os.path.join(HOME_DIR, ".gemini", "config", "skills")
+DEFAULT_FRICTION_LOG = os.path.join(HOME_DIR, ".gemini", "config", "friction-log.md")
 SKILL_PATH_RE = re.compile(r"/skills/([a-zA-Z0-9][a-zA-Z0-9_-]*)/SKILL\.md")
 
 
@@ -162,9 +165,7 @@ def audit_repos(repos_dir: str) -> dict[str, Any]:
         pp = os.path.join(repos_dir, name)
         if not os.path.isdir(pp) or not os.path.exists(os.path.join(pp, ".git")):
             continue
-        has_agents = os.path.exists(os.path.join(pp, "AGENTS.md")) or os.path.exists(
-            os.path.join(pp, "CLAUDE.md")
-        )
+        has_agents = os.path.exists(os.path.join(pp, "AGENTS.md"))
         has_hooks = os.path.isdir(os.path.join(pp, ".githooks")) or os.path.isdir(
             os.path.join(pp, ".husky")
         )

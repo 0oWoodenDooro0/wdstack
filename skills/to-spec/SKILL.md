@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-Publish using the issue tracker configured in `docs/agents/issue-tracker.md` (and triage labels in `docs/agents/triage-labels.md` if present). If `docs/agents/issue-tracker.md` is missing, ask the user directly where to publish instead of running `setup-matt-pocock-skills`.
+Publish using the issue tracker configured in `docs/agents/issue-tracker.md` (and triage labels in `docs/agents/triage-labels.md` if present). If `docs/agents/issue-tracker.md` is missing, ask the user directly where to publish instead of running `$setup-repo`.
 
 ## Process
 
@@ -57,7 +57,7 @@ Exception: inline a compact table or snippet when it encodes a decision more pre
 
 A list of testing decisions that were made. Include:
 
-- **Must Not Break**: one sentence naming the single failure that would break user trust ("If X breaks, users stop using this"), and note whether pure state/money/permission invariants warrant `/home/user/.gemini/config/skills/verify-properties/SKILL.md`
+- **Must Not Break**: one sentence naming the single failure that would break user trust ("If X breaks, users stop using this"), and note whether pure state/money/permission invariants warrant `$HOME/.gemini/config/skills/verify-properties/SKILL.md`
 - **Verification Gaps (if any)**: missing harnesses, sandboxes, evals, or fixtures that must be built first so agents can verify changes reliably
 - A description of what makes a good test (only test external behavior, not implementation details)
 - Which modules will be tested
