@@ -10,7 +10,7 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 
 1. Read the `writing-for-agents` skill only when proposing or applying edits to a skill, rule, or `AGENTS.md`.
 
-2. Read the primary sources for the session the user specifies. Run `python3 /home/user/.gemini/config/skills/retro/scripts/analyze_transcripts.py --session <id>` (or `--last 15` for cross-session trends) to capture objective user/planner turn count, Turn-1 prompt tokens, cache hit rate, tool-call mix, delegate count, and skills-read telemetry before digging into raw logs. If the user doesn't specify a session, default to the current one. Also read `/home/user/.gemini/config/friction-log.md` (and repo-local `docs/agents/friction-log.md` if present); cluster repeated cross-session friction entries and rank recurring patterns (`>= 2` occurrences) higher than one-off annoyances. For cross-session or project-level retros, also scan recent `git log` for reverts or post-merge hotfixes (revert rate = slop meter); if reverts are climbing, prioritize **Automated checks** before expanding parallelism or adding prompt rules.
+2. Read the primary sources for the session the user specifies. Run `python3 $HOME/.gemini/config/skills/retro/scripts/analyze_transcripts.py --session <id>` (or `--last 15` for cross-session trends) to capture objective user/planner turn count, Turn-1 prompt tokens, cache hit rate, tool-call mix, delegate count, and skills-read telemetry before digging into raw logs. If the user doesn't specify a session, default to the current one. Also read `$HOME/.gemini/config/friction-log.md` (and repo-local `docs/agents/friction-log.md` if present); cluster repeated cross-session friction entries and rank recurring patterns (`>= 2` occurrences) higher than one-off annoyances. For cross-session or project-level retros, also scan recent `git log` for reverts or post-merge hotfixes (revert rate = slop meter); if reverts are climbing, prioritize **Automated checks** before expanding parallelism or adding prompt rules.
 
 3. Look for candidates for improvement in these categories.
 
@@ -25,7 +25,7 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 - **Information access**: look for opportunities to increase the agent's access to information. Teeing dev server logs, readonly access to third-party services. _Use when_ a crucial piece of information was not available to the agent.
 
 4. Present these candidates to the user, in order of severity.
-5. After applying approved fixes or filing follow-up issues, prune resolved entries from `/home/user/.gemini/config/friction-log.md` (and repo-local `docs/agents/friction-log.md` if present, deleting the repo file if empty) and append any newly deferred minor friction or preference to `/home/user/.gemini/config/friction-log.md` as a single line (`- YYYY-MM-DD | <project|global> | <category> | <one-line friction & file/command>`).
+5. After applying approved fixes or filing follow-up issues, prune resolved entries from `$HOME/.gemini/config/friction-log.md` (and repo-local `docs/agents/friction-log.md` if present, deleting the repo file if empty) and append any newly deferred minor friction or preference to `$HOME/.gemini/config/friction-log.md` as a single line (`- YYYY-MM-DD | <project|global> | <category> | <one-line friction & file/command>`).
 
 ## Reference
 
@@ -41,7 +41,7 @@ This means that the review agent should be responsible for imposing coding stand
 
 You have access to several files in the repo:
 
-- `CLAUDE.md`/`AGENTS.md`: these files are pushed to the context window of any agent working in this repo. They should be used incredibly sparingly, usually only for **navigation pointers** to other files.
+- `AGENTS.md`: this file is pushed to the context window of any agent working in this repo. It should be used incredibly sparingly, usually only for **navigation pointers** to other files.
 - `CODING_STANDARDS.md`: this file is read during review, not implementation. Add **navigation pointers** to docs folders if the standards file gets more than 1,000 lines long.
 - Docs: use docs as references files, pointed to by other files. Look for existing docs before writing new ones.
 - Skills: use skills for docs (since their description goes into the agent's context window), or for user-invoked commands. Follow the advice in the `writing-for-agents` skill.
@@ -51,5 +51,5 @@ You have access to several files in the repo:
 Before making a major new workflow rule, hook, or skill permanent, validate both **quality** and **cost** with a minimal blind A/B check:
 1. Run the same representative task with `skill-off` vs `skill-on` under identical model, `thought_level`, and starting commit.
 2. **Quality (blind judge)**: Strip identifying labels into anonymous outputs and have a fresh reviewer score each pair twice with A/B order swapped.
-3. **Cost & efficiency**: Run `python3 /home/user/.gemini/config/skills/retro/scripts/analyze_transcripts.py --session <id>` on both runs to compare planner turns, output tokens, uncached/cached input tokens, and delegate count.
+3. **Cost & efficiency**: Run `python3 $HOME/.gemini/config/skills/retro/scripts/analyze_transcripts.py --session <id>` on both runs to compare planner turns, output tokens, uncached/cached input tokens, and delegate count.
 4. **Decision**: Keep the rule only when it clearly improves quality without disproportionate token/turn overhead; drop or slim it when accuracy is flat while cost rises.

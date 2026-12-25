@@ -119,7 +119,7 @@ class PreToolSafetyTests(unittest.TestCase):
             {
                 "toolCall": {
                     "name": "run_command",
-                    "args": {"CommandLine": "git worktree remove /home/user/.t3/worktrees/foo"},
+                    "args": {"CommandLine": "git worktree remove $HOME/.t3/worktrees/foo"},
                 }
             },
         )

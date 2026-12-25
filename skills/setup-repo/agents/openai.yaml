@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup Repo"
+  short_description: "Bootstrap a repo for the wdstack workflow"
+policy:
+  allow_implicit_invocation: false

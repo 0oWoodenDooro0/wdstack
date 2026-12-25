@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-Publish using the issue tracker configured in `docs/agents/issue-tracker.md` (and triage labels in `docs/agents/triage-labels.md` if present). If `docs/agents/issue-tracker.md` is missing, ask the user directly where to publish instead of running `setup-matt-pocock-skills`.
+Publish using the issue tracker configured in `docs/agents/issue-tracker.md` (and triage labels in `docs/agents/triage-labels.md` if present). If `docs/agents/issue-tracker.md` is missing, ask the user directly where to publish instead of running `$setup-repo`.
 
 ## Process
 

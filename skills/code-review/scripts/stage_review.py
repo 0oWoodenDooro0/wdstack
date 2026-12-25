@@ -32,7 +32,6 @@ STANDARD_CANDIDATES = (
 
 POLICY_BASENAMES = {
     "AGENTS.md",
-    "CLAUDE.md",
     "CODING_STANDARDS.md",
     "CONTRIBUTING.md",
     ".gitlab-ci.yml",

@@ -37,6 +37,6 @@ If the user gives a Stitch Project ID or Screen ID and asks to build UI directly
 2. Fetch the target screen's structure, assets, or screenshot via Stitch MCP. Save any temporary downloaded assets to scratch rather than committing raw exports unless needed by the app.
 3. Translate the design into the repository's existing component library, styling system, and routing/state architecture. Adapt raw Stitch HTML/CSS into idiomatic project components rather than pasting verbatim markup.
 4. For major visual or layout rework discovered during review, steer back to Stitch Web Canvas and re-sync instead of micro-iterating CSS in the terminal.
-5. When visual/RWD verification or polish is requested after implementation, run `/home/user/.gemini/config/skills/ui-qa/SKILL.md`.
+5. When visual/RWD verification or polish is requested after implementation, run `$HOME/.gemini/config/skills/ui-qa/SKILL.md`.
 
 **Completion criterion**: Target UI is implemented with the repo's native components, matches `DESIGN.md` tokens and the Stitch screen hierarchy, and passes the project's verification checks.

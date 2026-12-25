@@ -29,7 +29,7 @@ Write each property as a falsifiable sentence using the repo's `GLOSSARY.md` voc
 
 Stop at the first tier that fits:
 
-1. **Explicit-state checker** (finite models up to ~200k states): copy `/home/user/.gemini/config/skills/verify-properties/assets/property-checker.mjs` (zero-dependency Node script) into the project's test/verify directory, wire `apply` to real exported functions, and run `node <checker>.mjs`.
+1. **Explicit-state checker** (finite models up to ~200k states): copy `$HOME/.gemini/config/skills/verify-properties/assets/property-checker.mjs` (zero-dependency Node script) into the project's test/verify directory, wire `apply` to real exported functions, and run `node <checker>.mjs`.
 2. **Property-based testing** (large input domains): use the repo's PBT library (`fast-check`, `jqwik`, `Hypothesis`, `proptest`) for invariant and round-trip checks. Label level `sampled`.
 3. **Model checker / prover** (multi-actor concurrency or unbounded proofs): use TLA+/TLC, Alloy, Kani, or Lean only when the repo already supports or can cheaply run it.
 

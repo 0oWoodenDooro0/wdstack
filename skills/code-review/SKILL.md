@@ -17,9 +17,9 @@ Always runs in a **fresh-context** `delegate_task` (`role: "review"`, `isolation
 Stage into `<appDataDir>/brain/<conversation-id>/scratch/` in **one command** (outputs JSON with `prod_files`, `prod_changed_lines`, `policy_files_modified`, `recommended_review_mode`, and artifact paths including base-locked `base_standards`; fails fast on invalid base or empty diff):
 ```bash
 # Committed range (auto-resolves merge-base with origin/master|main, or pass --base <ref>):
-python3 /home/user/.gemini/config/skills/code-review/scripts/stage_review.py --out <scratch>
+python3 $HOME/.gemini/config/skills/code-review/scripts/stage_review.py --out <scratch>
 # Uncommitted WIP:
-python3 /home/user/.gemini/config/skills/code-review/scripts/stage_review.py --out <scratch> --wip
+python3 $HOME/.gemini/config/skills/code-review/scripts/stage_review.py --out <scratch> --wip
 ```
 Reviewers are strictly read-only (no edits or test runs), and should batch reading staged artifacts and cross-file call sites in a single read-only shell command (`cat`/`rg`/`git show`, Python read scripts) rather than sequential `read_file` calls.
 
@@ -29,11 +29,11 @@ Reviewers are strictly read-only (no edits or test runs), and should batch readi
 
 ## 3. Dispatch Reviewer(s)
 Call `orchestrator_capabilities` once if not yet called. Pass **file pointers** (never paste diffs/rubrics into `task`):
-- `/home/user/.gemini/config/skills/code-review/references/reviewer-prompts.md` (specify **Combined Reviewer**, **Standards Reviewer**, or **Spec Reviewer**)
+- `$HOME/.gemini/config/skills/code-review/references/reviewer-prompts.md` (specify **Combined Reviewer**, **Standards Reviewer**, or **Spec Reviewer**)
 - `<scratch>/review-stat.txt`, `<scratch>/review-commits.txt`, `<scratch>/review-main.patch`, `<scratch>/review-tests.patch`
 - Base-locked standards path(s) from `<scratch>/base-standards/` (or fallback path), spec path (if found), and `policy_files_modified` (when non-empty).
 
-**Scoped Re-checks**: Always use a fresh `delegate_task` (never `t3_thread_send`). Stage `<scratch>/review-incr.patch` via `python3 /home/user/.gemini/config/skills/code-review/scripts/stage_review.py --out <scratch> --incr <prev-reviewed-sha>`, omit `Spec` for pure internal refactors, and add a `## Re-check Scope` block with the prior findings checklist instructing the reviewer to verify only prior findings + whether `review-incr.patch` introduces new Hard Violations / Spec Divergences (skip new Judgement Calls).
+**Scoped Re-checks**: Always use a fresh `delegate_task` (never `t3_thread_send`). Stage `<scratch>/review-incr.patch` via `python3 $HOME/.gemini/config/skills/code-review/scripts/stage_review.py --out <scratch> --incr <prev-reviewed-sha>`, omit `Spec` for pure internal refactors, and add a `## Re-check Scope` block with the prior findings checklist instructing the reviewer to verify only prior findings + whether `review-incr.patch` introduces new Hard Violations / Spec Divergences (skip new Judgement Calls).
 
 ## 4. Aggregate
 Keep `## Standards` and `## Spec` independent (passing one never masks failing the other). If any reviewer flags `Risk Escalation: High-Risk`, treat the PR as **High-Risk / Irreversible** downstream (manual merge + Executive Review per `default-coding-loop.md` / `autopilot`). Write to `<scratch>/review-report.md` (with `HEAD` SHA) only if a remediation delegate will read it; otherwise present directly with a 1-line summary of totals and top issue per axis.

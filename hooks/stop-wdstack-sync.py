@@ -16,7 +16,7 @@ if _HOOK_DIR not in sys.path:
 
 from _hook_flags import is_disabled
 
-REPO_DIR = Path("/home/user/IdeaProjects/wdstack").resolve()
+REPO_DIR = Path(_HOOK_DIR).parent.resolve()
 SYNC_SCRIPT = REPO_DIR / "sync.py"
 T3_SETTINGS = Path.home() / ".t3" / "userdata" / "settings.json"
 T3_MCP_OUT = REPO_DIR / "mcp" / "t3-mcp-servers.json"

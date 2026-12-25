@@ -18,7 +18,7 @@ Your scope is strictly the **Standards** axis: conformity to documented reposito
    - Classify documented-standard breaches as **Hard Violation** or **Judgement Call**, citing file and rule.
    - Classify Fowler Ch. 3 smells strictly as **Judgement Call** (never a Hard Violation), naming the smell and quoting the hunk.
    - Tag every **Judgement Call** with a disposition: `Fix now` (localized, low-risk cleanup within touched files, no public API/architectural change), `File issue` (worthwhile refactor or recurring tech debt outside this PR's scope), or `Defer` (intentional trade-off or minor taste call; 1-line rationale).
-   - **Gate & Test Integrity**: Flag unauthorized test skips (`.skip`, `@Disabled`, `@Ignore`), weakened assertions on existing tests, newly added linter suppressions (`eslint-disable`, `@SuppressWarnings`, `noqa`, etc.), or unrequested edits to CI/hook/linter gate configs or policy docs (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`) as **Hard Violation**.
+   - **Gate & Test Integrity**: Flag unauthorized test skips (`.skip`, `@Disabled`, `@Ignore`), weakened assertions on existing tests, newly added linter suppressions (`eslint-disable`, `@SuppressWarnings`, `noqa`, etc.), or unrequested edits to CI/hook/linter gate configs or policy docs (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, `AGENTS.md`) as **Hard Violation**.
 5. **Format**: Start with a 3-line verdict header (`Verdict: PASS | FAIL | UNCERTAIN`, `Blocking: <N>`, `Next: accept | revise | human_review`), then group findings by `(a) Documented Standards` and `(b) Baseline Smells`. Keep the entire report concise and under 400 words.
 
 ### Fowler Ch. 3 Smell Baseline
