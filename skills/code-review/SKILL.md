@@ -21,7 +21,7 @@ python3 $HOME/.gemini/config/skills/code-review/scripts/stage_review.py --out <s
 # Uncommitted WIP:
 python3 $HOME/.gemini/config/skills/code-review/scripts/stage_review.py --out <scratch> --wip
 ```
-Reviewers are strictly read-only (no edits or test runs), and should batch reading staged artifacts and cross-file call sites in a single read-only shell command (`cat`/`rg`/`git show`, Python read scripts) rather than sequential `read_file` calls.
+Reviewers are strictly read-only (no edits or test runs); batch small staged files (`stat`/`commits`/standards/spec) in one read-only command, and use `read_file` or bounded slices on large patches to avoid output truncation.
 
 ## 2. Locate Spec & Standards
 - **Spec** (in order): (1) issue refs in commit messages (`#123`, `Closes #45`, etc., fetched via tracker doc → `<scratch>/spec.md` if long); (2) user-supplied path; (3) matching spec under `docs/`, `specs/`, or `.scratch/`. If none found, run **Standards only** and note "no spec available".
