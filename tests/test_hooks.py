@@ -490,6 +490,65 @@ class OtherHooksTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(out, {"decision": "stop"})
 
+    def test_stop_bg_guard_allows_stop_when_earlier_schedule_still_active(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tp = Path(td) / "transcript.jsonl"
+            # Earlier turn scheduled task-203 watching task-192; a sibling delegate woke the
+            # thread and we ran read_file before ending turn (task-203 is still active).
+            lines = [
+                json.dumps(
+                    {
+                        "type": "PLANNER_RESPONSE",
+                        "tool_calls": [
+                            {
+                                "name": "schedule",
+                                "args": {"TimerCondition": '"conv/task-192"', "DurationSeconds": "600"},
+                            }
+                        ],
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "GENERIC",
+                        "status": "RUNNING",
+                        "content": "Tool is running as a background task with task id: conv/task-203\nTask Description: Timer: 10m",
+                    }
+                ),
+                json.dumps({"type": "USER_INPUT", "content": "Delegated task completed"}),
+                json.dumps(
+                    {
+                        "type": "PLANNER_RESPONSE",
+                        "tool_calls": [{"name": "read_file", "args": {"Path": "/tmp/a.py"}}],
+                    }
+                ),
+                json.dumps({"type": "PLANNER_RESPONSE", "tool_calls": []}),
+            ]
+            tp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            payload = {
+                "terminationReason": "NO_TOOL_CALL",
+                "fullyIdle": False,
+                "continuationActive": False,
+                "transcriptPath": str(tp),
+            }
+            rc, out = run_hook("stop-bg-guard.py", payload)
+            self.assertEqual(rc, 0)
+            self.assertEqual(out, {"decision": "stop"})
+
+            # Once task-203 is cancelled, stopping while fullyIdle=False must be blocked again.
+            lines.append(
+                json.dumps(
+                    {
+                        "type": "GENERIC",
+                        "status": "DONE",
+                        "content": 'Task "conv/task-203" cancelled.',
+                    }
+                )
+            )
+            tp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            rc, out = run_hook("stop-bg-guard.py", payload)
+            self.assertEqual(rc, 0)
+            self.assertEqual(out.get("decision"), "continue")
+
 
 class DoctorTests(unittest.TestCase):
     def _build_fake_home(self, fake_home: Path) -> None:

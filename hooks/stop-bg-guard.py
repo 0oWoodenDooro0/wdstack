@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 import sys
 
 _HOOK_DIR = os.path.dirname(os.path.realpath(__file__))
@@ -10,6 +11,20 @@ if _HOOK_DIR not in sys.path:
     sys.path.insert(0, _HOOK_DIR)
 
 from _hook_flags import is_disabled
+
+_TASK_ID_RE = re.compile(r"background task with task id:\s*([^\s\"']+)")
+_CANCELLED_RE = re.compile(r'Task\s+"([^"]+)"\s+cancelled\.')
+_FINISHED_RE = re.compile(r'Task id\s+"([^"]+)"\s+finished')
+_SENDER_RE = re.compile(r"\bsender=([^\s]+)")
+
+
+def _strip_quotes(val: object) -> str:
+    if not isinstance(val, str):
+        return ""
+    s = val.strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in ('"', "'"):
+        return s[1:-1]
+    return s
 
 
 def last_tool_was_schedule(transcript_path: str) -> bool:
@@ -43,6 +58,71 @@ def last_tool_was_schedule(transcript_path: str) -> bool:
     return False
 
 
+def has_active_schedule(transcript_path: str) -> bool:
+    """Return True when the last tool was schedule or an earlier schedule timer is still active."""
+    if last_tool_was_schedule(transcript_path):
+        return True
+    if not transcript_path or not os.path.isfile(transcript_path):
+        return False
+    try:
+        with open(transcript_path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - 131072))
+            lines = f.read().decode("utf-8", errors="ignore").splitlines()
+    except Exception:
+        return False
+
+    active_schedules: dict[str, str] = {}
+    pending_cond: str | None = None
+
+    for raw in lines:
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            entry = json.loads(raw)
+        except Exception:
+            continue
+
+        tool_calls = entry.get("tool_calls")
+        if isinstance(tool_calls, list) and tool_calls:
+            for tc in tool_calls:
+                if isinstance(tc, dict) and tc.get("name") == "schedule":
+                    args = tc.get("args") or {}
+                    pending_cond = _strip_quotes(args.get("TimerCondition", ""))
+                    break
+
+        content = entry.get("content")
+        if not isinstance(content, str) or not content:
+            continue
+
+        if pending_cond is not None:
+            if entry.get("status") == "RUNNING":
+                m = _TASK_ID_RE.search(content)
+                if m:
+                    active_schedules[m.group(1)] = pending_cond
+                    pending_cond = None
+                    continue
+            elif entry.get("status") == "ERROR" or "Wait cancelled" in content:
+                pending_cond = None
+
+        for m in _CANCELLED_RE.finditer(content):
+            active_schedules.pop(m.group(1), None)
+
+        finished_ids = {m.group(1) for m in _FINISHED_RE.finditer(content)}
+        finished_ids.update(m.group(1) for m in _SENDER_RE.finditer(content))
+        if finished_ids:
+            for sched_id in list(active_schedules):
+                cond = active_schedules[sched_id]
+                if sched_id in finished_ids or (
+                    cond and cond not in ("never", "any") and cond in finished_ids
+                ):
+                    active_schedules.pop(sched_id, None)
+
+    return bool(active_schedules)
+
+
 def main() -> None:
     if is_disabled("stop-bg-guard", "t3-background-stop-guard"):
         print(json.dumps({"decision": "stop"}))
@@ -63,7 +143,7 @@ def main() -> None:
         termination_reason == "NO_TOOL_CALL"
         and fully_idle is False
         and not continuation_active
-        and not last_tool_was_schedule(transcript_path)
+        and not has_active_schedule(transcript_path)
     ):
         print(
             json.dumps(
